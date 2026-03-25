@@ -6,22 +6,23 @@ import (
 	"grocery_scraper/internal/models"
 	"time"
 
-	"gorm.io/gorm"        // GORM library
-	"gorm.io/gorm/clause" // Required for Upsert logic (OnConflict)
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
-// OfferRepository defines the interface for persisting offer data. (Remains the same)
+// OfferRepository defines the interface for persisting offer data.
 type OfferRepository interface {
 	InsertOffers(ctx context.Context, offers []models.Offer) (int, error)
 	CountOffers(ctx context.Context) (int, error)
 	GetAllOffers(ctx context.Context) ([]models.Offer, error)
-	// Init method for GORM AutoMigrate
+	GetOfferHistory(ctx context.Context, productName string) ([]models.Offer, error)
+	FindSimilarOffers(ctx context.Context, query string) ([]models.Offer, error)
 	Init(ctx context.Context) error
 }
 
 // PostgresOfferRepository implements the OfferRepository interface for PostgreSQL using GORM.
 type PostgresOfferRepository struct {
-	db *gorm.DB // Use *gorm.DB instead of *sql.DB
+	db *gorm.DB
 }
 
 // NewPostgresOfferRepository creates a new instance.
@@ -33,24 +34,19 @@ func NewPostgresOfferRepository(db *gorm.DB) *PostgresOfferRepository {
 
 // Init handles GORM's automatic table creation/migration.
 func (r *PostgresOfferRepository) Init(ctx context.Context) error {
-	// AutoMigrate creates tables/columns based on the struct if they don't exist
 	return r.db.WithContext(ctx).AutoMigrate(&models.Offer{})
 }
 
 // InsertOffers uses GORM to perform a bulk UPSERT (Insert or Update) operation.
+// The unique index now includes valid_from, so each week's offers are stored separately.
 func (r *PostgresOfferRepository) InsertOffers(ctx context.Context, offers []models.Offer) (int, error) {
 	if len(offers) == 0 {
 		return 0, nil
 	}
-	// Use CreateInBatches for high performance. GORM manages the transactions.
-	// We wrap the operation with OnConflict clause to perform an UPSERT.
 	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
-		// Target the unique index we defined on (StoreName, Name)
-		Columns: []clause.Column{{Name: "store_name"}, {Name: "name"}, {Name: "product_url"}},
-		// If a conflict occurs, update all columns.
-		// We use pq.StringArray in the model which handles the array serialization correctly.
+		Columns:   []clause.Column{{Name: "store_name"}, {Name: "name"}, {Name: "valid_from"}},
 		UpdateAll: true,
-	}).CreateInBatches(&offers, 100) // Insert in batches of 100
+	}).CreateInBatches(&offers, 100)
 
 	if result.Error != nil {
 		return 0, fmt.Errorf("gorm bulk upsert failed: %w", result.Error)
@@ -62,21 +58,53 @@ func (r *PostgresOfferRepository) InsertOffers(ctx context.Context, offers []mod
 // CountOffers returns the total number of offers in the table.
 func (r *PostgresOfferRepository) CountOffers(ctx context.Context) (int, error) {
 	var count int64
-	// Use GORM's Model() and Count() methods
 	result := r.db.WithContext(ctx).Model(&models.Offer{}).Count(&count)
 	if result.Error != nil {
 		return 0, fmt.Errorf("gorm count failed: %w", result.Error)
 	}
 	return int(count), nil
 }
+
+// GetAllOffers returns all currently active offers.
 func (r *PostgresOfferRepository) GetAllOffers(ctx context.Context) ([]models.Offer, error) {
 	var offers []models.Offer
 	now := time.Now()
-	// Fetches all records from the 'offers' table where valid_from <= now <= valid_to
 	result := r.db.WithContext(ctx).Where("valid_from <= ? AND valid_to >= ?", now, now).Find(&offers)
 
 	if result.Error != nil {
 		return nil, fmt.Errorf("failed to retrieve offers: %w", result.Error)
+	}
+	return offers, nil
+}
+
+// GetOfferHistory returns all historical offers for a product (by name, case-insensitive partial match).
+// Results are ordered by valid_from descending so newest weeks appear first.
+func (r *PostgresOfferRepository) GetOfferHistory(ctx context.Context, productName string) ([]models.Offer, error) {
+	var offers []models.Offer
+	result := r.db.WithContext(ctx).
+		Where("LOWER(name) LIKE LOWER(?)", "%"+productName+"%").
+		Order("valid_from DESC, store_name ASC").
+		Find(&offers)
+
+	if result.Error != nil {
+		return nil, fmt.Errorf("failed to retrieve offer history: %w", result.Error)
+	}
+	return offers, nil
+}
+
+// FindSimilarOffers finds current offers matching a query term, useful for comparing
+// similar products across stores and brands (e.g., "pasta" returns Barilla and ICA brand pasta).
+func (r *PostgresOfferRepository) FindSimilarOffers(ctx context.Context, query string) ([]models.Offer, error) {
+	var offers []models.Offer
+	now := time.Now()
+	result := r.db.WithContext(ctx).
+		Where("(LOWER(name) LIKE LOWER(?) OR LOWER(brand) LIKE LOWER(?)) AND valid_from <= ? AND valid_to >= ?",
+			"%"+query+"%", "%"+query+"%", now, now).
+		Order("name ASC, store_name ASC").
+		Find(&offers)
+
+	if result.Error != nil {
+		return nil, fmt.Errorf("failed to find similar offers: %w", result.Error)
 	}
 	return offers, nil
 }

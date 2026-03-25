@@ -15,6 +15,7 @@ import (
 type RawOffer struct {
 	PromotionID  string
 	Name         string
+	Brand        string // Brand name if extractable from the page
 	OriginalText string
 	DealText     string
 }
@@ -25,25 +26,27 @@ type OfferParser interface {
 	ParseRawOffers(ctx context.Context, reader io.Reader) ([]RawOffer, error)
 }
 
-// icaDealParser is the concrete implementation of the scraping logic.
+// icaDealParser is the concrete implementation of the scraping logic for ICA.
 type icaDealParser struct {
 }
 
-// NewOfferParser creates a new parser instance with a repository dependency for fetching HTML.
-func NewOfferParser() OfferParser {
+// NewICAParser creates a new ICA parser instance.
+func NewICAParser() OfferParser {
 	return &icaDealParser{}
+}
+
+// NewOfferParser creates a new parser instance (alias for NewICAParser for backward compatibility).
+func NewOfferParser() OfferParser {
+	return NewICAParser()
 }
 
 // ParseRawOffers fetches the rendered HTML and extracts only the required string data
 // (name, original price text, deal price text) for each offer card.
 func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([]RawOffer, error) {
-	// 1. Fetch the HTML content
 	htmlReader := reader
 
-	// 2. Parse the HTML document
 	doc, err := html.Parse(htmlReader)
 	if err != nil {
-		// Ensure the reader is closed if we received one (Repo should handle cleanup)
 		if closer, ok := htmlReader.(io.Closer); ok {
 			closer.Close()
 		}
@@ -51,11 +54,9 @@ func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([
 	}
 
 	var rawOffers []RawOffer
-	// 3. Use goquery to traverse and extract raw strings
 	goquery.NewDocumentFromNode(doc).Find("article").Each(func(i int, sel *goquery.Selection) {
 		promotionID, exists := sel.Attr("data-promotion-id")
 		if !exists {
-			// Skip this article if it's not an offer card
 			return
 		}
 

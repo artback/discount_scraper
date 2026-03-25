@@ -25,37 +25,39 @@ const (
 	DBUserKey     = "DB_USER"
 	DBPasswordKey = "DB_PASSWORD"
 	DBNameKey     = "DB_NAME"
-	StoresKey     = "stores" // Key for the list of stores in config.yaml
+	StoresKey     = "stores"
 	AIAPIKey      = "AI_API_KEY"
 )
 
 // Init initializes Viper, sets defaults, and constructs the DSN.
 func Init() *Config {
-	// --- File-based configuration ---
-	viper.SetConfigName("config") // name of config file (e.g., config.yaml)
+	viper.SetConfigName("config")
 	viper.SetConfigType("yaml")
-	viper.AddConfigPath(".") // look in the current directory
+	viper.AddConfigPath(".")
 
-	// Attempt to read the config file
 	if err := viper.ReadInConfig(); err != nil {
 		var configFileNotFoundError viper.ConfigFileNotFoundError
 		if errors.As(err, &configFileNotFoundError) {
-			// Config file not found; this is not an error, we can rely on defaults/env
 			log.Println("config.yaml not found, using default stores and environment variables.")
 		}
 	}
 
-	// Set up Viper to read environment variables
 	viper.SetEnvPrefix("APP")
 	viper.AutomaticEnv()
 
-	// Construct the DSN from individual components
 	dsn := buildDSN()
-	// Unmarshal the stores configuration
 	var stores []models.Store
 	if err := viper.UnmarshalKey(StoresKey, &stores); err != nil {
 		log.Fatalf("Fatal Error: could not unmarshal stores configuration: %v", err)
 	}
+
+	// Default chain to "ica" if not specified
+	for i := range stores {
+		if stores[i].Chain == "" {
+			stores[i].Chain = "ica"
+		}
+	}
+
 	viper.OnConfigChange(func(e fsnotify.Event) {
 	})
 
@@ -80,7 +82,6 @@ func buildDSN() string {
 		log.Fatalf("Fatal Error: Missing mandatory database configuration (Host: %s, User: %s, DB Name: %s). Check ENV variables or config file.", host, user, dbname)
 	}
 
-	// Standard PostgreSQL DSN format
 	dsn := fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=Europe/Stockholm",
 		host, user, password, dbname, port,

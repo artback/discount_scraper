@@ -1,13 +1,35 @@
 # List of stores to scrape.
-# The keys 'name' and 'url_slug' map directly to the models.Store struct.
+# The keys 'name', 'url_slug', and 'chain' map directly to the models.Store struct.
+# Supported chains: "ica", "willys", "lidl"
 stores:
+  # ICA stores
   - name: "Maxi ICA Stormarknad Kalmar"
     url_slug: "maxi-ica-stormarknad-kalmar-1004348"
+    chain: "ica"
   - name: "ICA Supermarket Smedby"
     url_slug: "ica-supermarket-smedby-kalmar-1003977"
+    chain: "ica"
+
+  # Willys stores
+  - name: "Willys Kalmar"
+    url_slug: "willys-kalmar"
+    chain: "willys"
+  - name: "Willys Hemma Kalmar"
+    url_slug: "willys-hemma-kalmar"
+    chain: "willys"
+
+  # Lidl stores
+  - name: "Lidl Kalmar"
+    url_slug: ""
+    chain: "lidl"
 
 db_host: "localhost"
 db_port: "5432"
 db_user: "youruser"
 db_password: "yourpassword"
 db_name: "offers_db"
+
+# Optional: Google Gemini API key for AI-powered categorization,
+# dietary tagging (vegan/vegetarian), and brand extraction.
+# Set via environment variable APP_AI_API_KEY or here.
+# ai_api_key: "your-gemini-api-key"

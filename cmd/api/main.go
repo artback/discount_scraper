@@ -7,7 +7,7 @@
 //	Schemes: http
 //	Host: localhost:8080
 //	BasePath: /
-//	Version: 1.0.0
+//	Version: 2.0.0
 //	License: MIT http://opensource.org/licenses/MIT
 //
 //	Consumes:
@@ -26,21 +26,10 @@ import (
 	"grocery_scraper/internal/repository"
 	"log"
 	"net/http"
-	"time" // Required for context timeout
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-)
-
-// --- Configuration and Initialization ---
-
-// Constants for config keys (reused from scraper main)
-const (
-	DBHostKey     = "DB_HOST"
-	DBPortKey     = "DB_PORT"
-	DBUserKey     = "DB_USER"
-	DBPasswordKey = "DB_PASSWORD"
-	DBNameKey     = "DB_NAME"
 )
 
 // initDatabase establishes a connection and initializes the repository.
@@ -52,10 +41,8 @@ func initDatabase(dsn string) repository.OfferRepository {
 	}
 	log.Println("Successfully connected to PostgreSQL for API server.")
 
-	// Initialize the global repository instance
 	offerRepo = repository.NewPostgresOfferRepository(db)
 
-	// Optional: Check if the table is ready (Init() handles migration)
 	if err := offerRepo.Init(context.Background()); err != nil {
 		log.Fatalf("Fatal Error: Database migration failed: %v", err)
 	}
@@ -68,7 +55,7 @@ type OfferApi struct {
 
 // swagger:operation GET /api/offers offers listOffers
 //
-// Returns a list of offers.
+// Returns a list of currently active offers.
 //
 // ---
 // tags:
@@ -76,12 +63,13 @@ type OfferApi struct {
 // produces:
 // - application/json
 // responses:
-//   '200':
-//     description: An array of offers
-//     schema:
-//       type: array
-//       items:
-//         $ref: "#/definitions/OfferResponse"
+//
+//	'200':
+//	  description: An array of offers
+//	  schema:
+//	    type: array
+//	    items:
+//	      $ref: "#/definitions/Offer"
 func (o OfferApi) offersHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
@@ -101,6 +89,102 @@ func (o OfferApi) offersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// swagger:operation GET /api/offers/history offers getOfferHistory
+//
+// Returns historical offers for a product.
+//
+// ---
+// tags:
+// - offers
+// parameters:
+// - name: name
+//   in: query
+//   description: Product name to search for (partial match)
+//   required: true
+//   type: string
+// produces:
+// - application/json
+// responses:
+//
+//	'200':
+//	  description: An array of historical offers
+//	  schema:
+//	    type: array
+//	    items:
+//	      $ref: "#/definitions/Offer"
+func (o OfferApi) historyHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	productName := r.URL.Query().Get("name")
+	if productName == "" {
+		http.Error(w, `{"error": "query parameter 'name' is required"}`, http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	offers, err := o.offerRepository.GetOfferHistory(ctx, productName)
+	if err != nil {
+		http.Error(w, "Could not retrieve historical data", http.StatusInternalServerError)
+		log.Printf("Error fetching history: %v", err)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(offers); err != nil {
+		http.Error(w, "Could not send JSON data", http.StatusInternalServerError)
+		log.Printf("Error encoding JSON: %v", err)
+	}
+}
+
+// swagger:operation GET /api/offers/compare offers compareOffers
+//
+// Returns similar products for comparison across stores and brands.
+//
+// ---
+// tags:
+// - offers
+// parameters:
+// - name: q
+//   in: query
+//   description: Search query for similar products (e.g., "pasta", "mjölk")
+//   required: true
+//   type: string
+// produces:
+// - application/json
+// responses:
+//
+//	'200':
+//	  description: An array of similar offers grouped for comparison
+//	  schema:
+//	    type: array
+//	    items:
+//	      $ref: "#/definitions/Offer"
+func (o OfferApi) compareHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	query := r.URL.Query().Get("q")
+	if query == "" {
+		http.Error(w, `{"error": "query parameter 'q' is required"}`, http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	offers, err := o.offerRepository.FindSimilarOffers(ctx, query)
+	if err != nil {
+		http.Error(w, "Could not find similar products", http.StatusInternalServerError)
+		log.Printf("Error finding similar offers: %v", err)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(offers); err != nil {
+		http.Error(w, "Could not send JSON data", http.StatusInternalServerError)
+		log.Printf("Error encoding JSON: %v", err)
+	}
+}
+
 // indexHandler serves the main page.
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, "web/index.html")
@@ -110,17 +194,21 @@ func main() {
 	ctx := context.Background()
 	const port = "8080"
 	conf := config.Init()
-	// 1. Initialize Database Connection and Repository
+
 	database := initDatabase(conf.DBConn)
 	api := OfferApi{database}
-	// 2. Set up Handlers
-	http.HandleFunc("/", indexHandler)                // Serves the homepage
-	http.HandleFunc("/api/offers", api.offersHandler) // Serves the JSON data
+
+	http.HandleFunc("/", indexHandler)
+	http.HandleFunc("/api/offers", api.offersHandler)
+	http.HandleFunc("/api/offers/history", api.historyHandler)
+	http.HandleFunc("/api/offers/compare", api.compareHandler)
+
 	count, err := database.CountOffers(ctx)
 	if err != nil {
 		log.Fatalf("Error counting offers: %v", err)
 	}
 	log.Printf("Serving %d offers", count)
+	log.Printf("API endpoints: /api/offers, /api/offers/history?name=X, /api/offers/compare?q=X")
 	log.Printf("Server starting on http://localhost:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 }

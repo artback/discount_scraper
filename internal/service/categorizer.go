@@ -11,9 +11,16 @@ import (
 	"google.golang.org/api/option"
 )
 
+// ProductClassification holds AI-generated metadata for a product.
+type ProductClassification struct {
+	Categories  []string `json:"categories"`
+	DietaryTags []string `json:"dietary_tags"`
+	Brand       string   `json:"brand"`
+}
+
 // Categorizer defines the interface for categorizing products.
 type Categorizer interface {
-	Categorize(ctx context.Context, products []string) (map[string][]string, error)
+	Categorize(ctx context.Context, products []string) (map[string]ProductClassification, error)
 }
 
 // AICategorizer implements Categorizer using Google Generative AI.
@@ -47,17 +54,14 @@ func (c *AICategorizer) Close() {
 	c.client.Close()
 }
 
-// Categorize categorizes a list of products into Swedish categories.
-func (c *AICategorizer) Categorize(ctx context.Context, products []string) (map[string][]string, error) {
+// Categorize classifies a list of products with categories, dietary tags, and brand.
+func (c *AICategorizer) Categorize(ctx context.Context, products []string) (map[string]ProductClassification, error) {
 	if len(products) == 0 {
 		return nil, nil
 	}
 
-	// Batch processing could be done here if the list is huge, but for now we assume
-	// the caller handles reasonable batch sizes or we do simple batching.
-	// Let's do simple batching of 50 products to avoid token limits.
 	batchSize := 50
-	allCategories := make(map[string][]string)
+	allClassifications := make(map[string]ProductClassification)
 
 	for i := 0; i < len(products); i += batchSize {
 		end := i + batchSize
@@ -66,28 +70,43 @@ func (c *AICategorizer) Categorize(ctx context.Context, products []string) (map[
 		}
 
 		batch := products[i:end]
-		cats, err := c.categorizeBatch(ctx, batch)
+		cls, err := c.classifyBatch(ctx, batch)
 		if err != nil {
-			log.Printf("Error categorizing batch %d-%d: %v", i, end, err)
-			// Continue with other batches or return error?
-			// Let's return partial results if possible, but for now logging is safer.
+			log.Printf("Error classifying batch %d-%d: %v", i, end, err)
 			continue
 		}
 
-		for k, v := range cats {
-			allCategories[k] = v
+		for k, v := range cls {
+			allClassifications[k] = v
 		}
 	}
 
-	return allCategories, nil
+	return allClassifications, nil
 }
 
-func (c *AICategorizer) categorizeBatch(ctx context.Context, products []string) (map[string][]string, error) {
-	prompt := fmt.Sprintf(`You are a grocery product categorizer for a Swedish store.
-Categorize the following products into standard Swedish grocery categories (e.g., Frukt & Grönt, Mejeri, Kött, Chark, Skafferi, Dryck, Bröd & Kakor, Frys, Hem & Hushåll, Hälsa & Skönhet, Barn, Husdjur).
-A product can belong to multiple categories.
-Return ONLY a JSON object where keys are product names and values are arrays of category strings.
-Do not include markdown formatting like `+"```json"+`.
+func (c *AICategorizer) classifyBatch(ctx context.Context, products []string) (map[string]ProductClassification, error) {
+	prompt := fmt.Sprintf(`You are a Swedish grocery product classifier. For each product, determine:
+
+1. **categories**: Standard Swedish grocery categories. Use these: Frukt & Grönt, Mejeri, Kött, Fågel, Fisk, Chark, Skafferi, Dryck, Bröd & Kakor, Frys, Hem & Hushåll, Hälsa & Skönhet, Barn, Husdjur. A product can have multiple categories.
+
+2. **dietary_tags**: Classify dietary suitability based on the product name and known brand information. Use these tags where applicable:
+   - "vegan" — contains NO animal products at all (no meat, dairy, eggs, honey). Plant-based milks, tofu, vegetables, fruits, grains, plant-based meat alternatives (e.g., Oatly, Hälsans Kök, Anamma) are vegan.
+   - "vegetarian" — contains no meat or fish but may contain dairy or eggs. All vegan products are also vegetarian.
+   - "laktosfri" — lactose-free (including all plant-based products and specifically labeled lactose-free dairy)
+   - "glutenfri" — gluten-free (fruits, vegetables, rice, potatoes, meat, fish, dairy are naturally gluten-free)
+
+   IMPORTANT RULES for dietary tags:
+   - Meat (kött, fläsk, nöt, kyckling, bacon, korv, skinka, köttbullar, färs), fish (fisk, lax, räkor, tonfisk, sill), and poultry products are NEVER vegan or vegetarian.
+   - Dairy products (mjölk, ost, grädde, smör, yoghurt, kvarg, créme fraîche) from animals are vegetarian but NOT vegan.
+   - Plant-based alternatives (havremjölk, sojamjölk, växtbaserad, Oatly, Alpro) ARE vegan.
+   - Known vegan brands: Oatly, Anamma, Hälsans Kök, Astrid och Aporna, Quorn (most products).
+   - Eggs (ägg) are vegetarian but NOT vegan.
+   - If uncertain, do NOT add vegan/vegetarian tags — only tag when confident.
+
+3. **brand**: Extract the brand name if identifiable from the product name. Common Swedish grocery brands include: ICA, Garant, Eldorado, Felix, Scan, Arla, Oatly, Barilla, Panzani, Findus, Gorton's, Abba, Kalles, Fazer, Pågen. If no brand is identifiable, use an empty string "".
+
+Return ONLY a JSON object where keys are product names and values are objects with "categories", "dietary_tags", and "brand" fields.
+Do not include markdown formatting.
 
 Products:
 %s`, strings.Join(products, "\n"))
@@ -101,10 +120,9 @@ Products:
 		return nil, fmt.Errorf("no content generated")
 	}
 
-	var result map[string][]string
+	var result map[string]ProductClassification
 	for _, part := range resp.Candidates[0].Content.Parts {
 		if txt, ok := part.(genai.Text); ok {
-			// Clean up potential markdown code blocks if the model ignores instructions
 			cleanTxt := strings.TrimSpace(string(txt))
 			cleanTxt = strings.TrimPrefix(cleanTxt, "```json")
 			cleanTxt = strings.TrimPrefix(cleanTxt, "```")
@@ -113,7 +131,7 @@ Products:
 			if err := json.Unmarshal([]byte(cleanTxt), &result); err != nil {
 				return nil, fmt.Errorf("failed to unmarshal JSON response: %w. Response: %s", err, cleanTxt)
 			}
-			break // Only process the first text part
+			break
 		}
 	}
 

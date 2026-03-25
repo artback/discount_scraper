@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Erbjudanden & Kampanjer 🛒</title>
+    <title>Erbjudanden & Kampanjer</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 
     <style>
@@ -13,14 +13,16 @@
             --primary-dark: #303f9f;
             --accent-color: #ff9800;
             --background-color: #f5f7fa;
-            /* Slightly cooler grey */
             --surface-color: #ffffff;
             --text-color: #333333;
             --text-secondary: #666666;
             --border-radius: 8px;
-            /* Softer corners */
             --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --vegan-color: #4caf50;
+            --vegetarian-color: #8bc34a;
+            --laktosfri-color: #03a9f4;
+            --glutenfri-color: #ff9800;
         }
 
         body {
@@ -32,29 +34,63 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: auto;
         }
 
         h1 {
             text-align: center;
             color: var(--primary-dark);
-            margin-bottom: 40px;
+            margin-bottom: 10px;
             font-weight: 300;
             font-size: 2.5rem;
         }
 
-        /* --- Search Bar --- */
+        /* --- Tabs --- */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            padding: 10px 24px;
+            border: 2px solid var(--primary-color);
+            border-radius: 25px;
+            background: white;
+            color: var(--primary-color);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .tab-btn:hover {
+            background: rgba(63, 81, 181, 0.08);
+        }
+
+        .tab-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* --- Controls --- */
         .controls {
             margin-bottom: 20px;
-            position: relative;
-            max-width: 500px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
         }
 
         .search-wrapper {
             position: relative;
             display: flex;
             align-items: center;
+            flex: 1;
+            min-width: 250px;
+            max-width: 500px;
         }
 
         .search-icon {
@@ -64,22 +100,41 @@
             pointer-events: none;
         }
 
-        #searchInput {
+        #searchInput, #historyInput, #compareInput {
             width: 100%;
-            padding: 16px 16px 16px 48px;
-            /* Space for icon */
+            padding: 14px 14px 14px 48px;
             border: 1px solid #e0e0e0;
             border-radius: var(--border-radius);
             box-shadow: var(--shadow-sm);
-            font-size: 16px;
+            font-size: 15px;
             transition: all 0.3s ease;
         }
 
-        #searchInput:focus {
+        #searchInput:focus, #historyInput:focus, #compareInput:focus {
             border-color: var(--primary-color);
             box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.15);
             outline: none;
         }
+
+        .filter-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            background: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover { background: #f5f5f5; }
+        .filter-btn.active { background: var(--vegan-color); color: white; border-color: var(--vegan-color); }
+        .filter-btn.active-veg { background: var(--vegetarian-color); color: white; border-color: var(--vegetarian-color); }
 
         /* --- Table Styling --- */
         .table-card {
@@ -87,18 +142,14 @@
             border-radius: var(--border-radius);
             box-shadow: var(--shadow-md);
             overflow: hidden;
-            /* Clips the corners */
         }
 
-        .table-wrapper {
-            overflow-x: auto;
-        }
+        .table-wrapper { overflow-x: auto; }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 800px;
-            /* Prevent squishing on mobile */
+            min-width: 900px;
         }
 
         thead {
@@ -107,75 +158,94 @@
         }
 
         th {
-            padding: 18px 20px;
+            padding: 16px 16px;
             text-align: left;
             font-weight: 500;
             cursor: pointer;
             user-select: none;
             white-space: nowrap;
             transition: background 0.2s;
+            font-size: 0.9rem;
         }
 
-        th:hover {
-            background-color: var(--primary-dark);
-        }
+        th:hover { background-color: var(--primary-dark); }
 
-        /* Sort Arrows */
         th span.sort-icon {
             display: inline-block;
-            margin-left: 5px;
+            margin-left: 4px;
             font-size: 0.8em;
             opacity: 0.5;
         }
 
-        th.active-sort span.sort-icon {
-            opacity: 1;
-            color: #ffeb3b;
-        }
+        th.active-sort span.sort-icon { opacity: 1; color: #ffeb3b; }
 
         td {
-            padding: 16px 20px;
+            padding: 14px 16px;
             border-bottom: 1px solid #f0f0f0;
             vertical-align: middle;
+            font-size: 0.9rem;
         }
 
-        tr:last-child td {
-            border-bottom: none;
-        }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background-color: #f8f9ff; }
 
-        tbody tr:hover {
-            background-color: #f8f9ff;
-        }
-
-        /* --- Badges & UI --- */
+        /* --- Badges --- */
         .type-badge {
-            padding: 6px 12px;
+            padding: 5px 10px;
             border-radius: 20px;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.5px;
             text-transform: uppercase;
         }
 
-        .type-badge.multibuy {
-            background-color: #fff3e0;
-            color: #e65100;
-        }
-
-        .type-badge.single {
-            background-color: #e8f5e9;
-            color: #2e7d32;
-        }
+        .type-badge.multibuy { background-color: #fff3e0; color: #e65100; }
+        .type-badge.single { background-color: #e8f5e9; color: #2e7d32; }
+        .type-badge.percentage { background-color: #fce4ec; color: #c2185b; }
 
         .category-badge {
             background-color: #e3f2fd;
             color: #1565c0;
             padding: 2px 8px;
             border-radius: 12px;
-            font-size: 0.75rem;
-            margin-right: 4px;
+            font-size: 0.72rem;
+            margin-right: 3px;
             display: inline-block;
             margin-bottom: 2px;
+        }
+
+        .dietary-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            margin-right: 3px;
+            display: inline-block;
+            margin-bottom: 2px;
+        }
+
+        .dietary-badge.vegan { background-color: #e8f5e9; color: #2e7d32; }
+        .dietary-badge.vegetarian { background-color: #f1f8e9; color: #558b2f; }
+        .dietary-badge.laktosfri { background-color: #e1f5fe; color: #0277bd; }
+        .dietary-badge.glutenfri { background-color: #fff3e0; color: #e65100; }
+
+        .chain-badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 6px;
+        }
+
+        .chain-badge.ica { background: #e81e25; color: white; }
+        .chain-badge.willys { background: #e30613; color: white; }
+        .chain-badge.lidl { background: #0050aa; color: #fff000; }
+
+        .brand-text {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-style: italic;
         }
 
         .price-old {
@@ -196,7 +266,7 @@
             background: #fce4ec;
             padding: 4px 8px;
             border-radius: 4px;
-            font-size: 0.9em;
+            font-size: 0.85em;
         }
 
         .btn-link {
@@ -204,26 +274,35 @@
             color: var(--primary-color);
             font-weight: 500;
             border: 1px solid var(--primary-color);
-            padding: 8px 14px;
+            padding: 6px 12px;
             border-radius: 6px;
             transition: all 0.2s;
             display: inline-block;
+            font-size: 0.85rem;
         }
 
-        .btn-link:hover {
-            background-color: var(--primary-color);
-            color: white;
+        .btn-link:hover { background-color: var(--primary-color); color: white; }
+
+        .btn-action {
+            background: none;
+            border: 1px solid #bbb;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            transition: all 0.2s;
         }
+
+        .btn-action:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
         /* --- States --- */
-        .loading-container,
-        .empty-state {
+        .loading-container, .empty-state {
             text-align: center;
             padding: 60px 20px;
             color: var(--text-secondary);
         }
 
-        /* CSS Spinner */
         .spinner {
             border: 4px solid #f3f3f3;
             border-top: 4px solid var(--primary-color);
@@ -235,27 +314,69 @@
         }
 
         @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
+        /* --- History Panel --- */
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        .history-chart {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .history-chart h3 { margin-top: 0; color: var(--primary-dark); }
+
+        .price-timeline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .timeline-card {
+            background: var(--background-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            min-width: 180px;
+            flex: 1;
+        }
+
+        .timeline-card .period { font-size: 0.8rem; color: var(--text-secondary); }
+        .timeline-card .store { font-weight: 500; margin: 4px 0; }
+        .timeline-card .price { font-size: 1.2rem; font-weight: 700; color: #2e7d32; }
+
+        /* --- Compare Section --- */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .compare-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            padding: 16px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .compare-card h4 { margin: 0 0 4px 0; font-size: 1rem; }
+        .compare-card .meta { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; }
+        .compare-card .compare-price { font-size: 1.3rem; font-weight: 700; color: #2e7d32; }
+        .compare-card .compare-orig { text-decoration: line-through; color: #999; font-size: 0.9rem; margin-left: 8px; }
+        .compare-card .compare-discount { color: #c2185b; font-weight: 600; margin-left: 8px; }
+
         @media screen and (max-width: 768px) {
-            body {
-                padding: 15px;
-            }
-
-            .controls {
-                max-width: 100%;
-            }
-
-            h1 {
-                font-size: 1.8rem;
-            }
+            body { padding: 15px; }
+            .controls { max-width: 100%; flex-direction: column; }
+            h1 { font-size: 1.8rem; }
+            .tabs { flex-wrap: wrap; }
         }
     </style>
 </head>
@@ -263,150 +384,215 @@
 <body>
 
     <div class="container">
-        <h1>Butikserbjudanden 🛒</h1>
+        <h1>Butikserbjudanden</h1>
 
-        <div class="controls">
-            <div class="search-wrapper">
-                <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                    viewBox="0 0 24 24">
-                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-                <input type="text" id="searchInput" placeholder="Sök efter produkt, butik..."
-                    oninput="handleSearchInput()">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('offers')">Erbjudanden</button>
+            <button class="tab-btn" onclick="switchTab('history')">Prishistorik</button>
+            <button class="tab-btn" onclick="switchTab('compare')">Jämför Produkter</button>
+        </div>
+
+        <!-- OFFERS TAB -->
+        <div id="offersPanel" class="panel active">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Sök produkt, butik, varumärke..."
+                        oninput="handleSearchInput()">
+                </div>
+                <div class="filter-group">
+                    <button class="filter-btn" onclick="toggleDietFilter('vegan')">Vegan</button>
+                    <button class="filter-btn" onclick="toggleDietFilter('vegetarian')">Vegetarisk</button>
+                    <button class="filter-btn" onclick="toggleDietFilter('laktosfri')">Laktosfri</button>
+                    <button class="filter-btn" onclick="toggleDietFilter('glutenfri')">Glutenfri</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-wrapper">
+                    <table id="promotionsTable">
+                        <thead>
+                            <tr>
+                                <th onclick="handleSort('storeName')">Butik <span class="sort-icon">&#8597;</span></th>
+                                <th onclick="handleSort('name')">Produkt <span class="sort-icon">&#8597;</span></th>
+                                <th onclick="handleSort('brand')">Märke <span class="sort-icon">&#8597;</span></th>
+                                <th onclick="handleSort('categories')">Kategorier <span class="sort-icon">&#8597;</span></th>
+                                <th>Kost</th>
+                                <th onclick="handleSort('type')">Typ <span class="sort-icon">&#8597;</span></th>
+                                <th onclick="handleSort('originalPrice')">Ord. Pris <span class="sort-icon">&#8597;</span></th>
+                                <th>Kampanjpris</th>
+                                <th onclick="handleSort('discountPercentage')">Rabatt <span class="sort-icon">&#8597;</span></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="loadingState" class="loading-container">
+                    <div class="spinner"></div>
+                    <p>Hämtar erbjudanden...</p>
+                </div>
+
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <p style="font-size: 1.2em;">Inga produkter matchade din sökning.</p>
+                </div>
             </div>
         </div>
 
-        <div class="table-card">
-            <div class="table-wrapper">
-                <table id="promotionsTable">
-                    <thead>
-                        <tr>
-                            <th onclick="handleSort('storeName')">Butik <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('name')">Produkt <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('categories')">Kategorier <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('type')">Typ <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('originalPrice')">Ord. Pris <span class="sort-icon">↕</span></th>
-                            <th>Kampanjpris</th>
-                            <th onclick="handleSort('discountPercentage')">Rabatt <span class="sort-icon">↕</span></th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody">
-                    </tbody>
-                </table>
+        <!-- HISTORY TAB -->
+        <div id="historyPanel" class="panel">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="historyInput" placeholder="Sök produktnamn för prishistorik..."
+                        onkeydown="if(event.key==='Enter')fetchHistory()">
+                </div>
+                <button class="tab-btn" onclick="fetchHistory()" style="padding: 10px 20px;">Sök</button>
             </div>
 
-            <div id="loadingState" class="loading-container">
-                <div class="spinner"></div>
-                <p>Hämtar erbjudanden...</p>
+            <div id="historyResults"></div>
+        </div>
+
+        <!-- COMPARE TAB -->
+        <div id="comparePanel" class="panel">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="compareInput" placeholder="Sök produkttyp att jämföra (t.ex. pasta, mjölk)..."
+                        onkeydown="if(event.key==='Enter')fetchCompare()">
+                </div>
+                <button class="tab-btn" onclick="fetchCompare()" style="padding: 10px 20px;">Jämför</button>
             </div>
 
-            <div id="emptyState" class="empty-state" style="display: none;">
-                <p style="font-size: 1.2em;">🔍 Inga produkter matchade din sökning.</p>
-            </div>
+            <div id="compareResults"></div>
         </div>
     </div>
 
     <script>
-    // --- State Management ---
-    // We keep the state of the application in one object
+    // --- State ---
     const state = {
-        allData: [],         // All data fetched from server
-        filteredData: [],    // Data currently being shown (after search/sort)
-        searchTerm: '',      // Current search text
-        sortColumn: null,    // Current active sort column
-        sortDirection: 'asc' // 'asc' or 'desc'
+        allData: [],
+        filteredData: [],
+        searchTerm: '',
+        sortColumn: null,
+        sortDirection: 'asc',
+        dietFilter: null // active dietary filter
     };
 
-    // Elements
     const tableBody = document.getElementById('tableBody');
     const loadingState = document.getElementById('loadingState');
     const emptyState = document.getElementById('emptyState');
     const tableElement = document.getElementById('promotionsTable');
 
-    // --- 1. Initialize ---
-    document.addEventListener('DOMContentLoaded', () => {
-        fetchData();
-    });
+    // --- Tab Switching ---
+    function switchTab(tab) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tab + 'Panel').classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // --- Initialize ---
+    document.addEventListener('DOMContentLoaded', () => { fetchData(); });
 
     async function fetchData() {
         try {
-            // Note: In a real scenario this hits your Go endpoint
-            // For this demo, ensure your backend is running or mock data is used
             const response = await fetch('/api/offers');
-
             if (!response.ok) throw new Error('Network response was not ok');
-
             const data = await response.json();
-
-            // Save data to state
-            state.allData = data;
-
-            // Initialize view
+            state.allData = data || [];
             loadingState.style.display = 'none';
-            updatePipeline(); // Runs filter -> sort -> render
-
+            updatePipeline();
         } catch (error) {
             console.error('Fetch error:', error);
-            loadingState.innerHTML = `<p style="color: red">Ett fel inträffade vid hämtning av data.</p>`;
+            loadingState.innerHTML = '<p style="color: red">Ett fel inträffade vid hämtning av data.</p>';
         }
     }
 
-    // --- 2. The Data Pipeline (Filter -> Sort -> Render) ---
-    // This function is called whenever Search or Sort changes
+    // --- Dietary Filter ---
+    function toggleDietFilter(tag) {
+        const btns = document.querySelectorAll('.filter-btn');
+        if (state.dietFilter === tag) {
+            state.dietFilter = null;
+            btns.forEach(b => b.classList.remove('active', 'active-veg'));
+        } else {
+            state.dietFilter = tag;
+            btns.forEach(b => {
+                b.classList.remove('active', 'active-veg');
+                if (b.textContent.toLowerCase().replace('vegetarisk','vegetarian').replace('laktosfri','laktosfri').replace('glutenfri','glutenfri') === tag ||
+                    (tag === 'vegan' && b.textContent === 'Vegan') ||
+                    (tag === 'vegetarian' && b.textContent === 'Vegetarisk') ||
+                    (tag === 'laktosfri' && b.textContent === 'Laktosfri') ||
+                    (tag === 'glutenfri' && b.textContent === 'Glutenfri')) {
+                    b.classList.add(tag === 'vegan' ? 'active' : 'active-veg');
+                }
+            });
+        }
+        updatePipeline();
+    }
+
+    // --- Data Pipeline ---
     function updatePipeline() {
-        // A. Filter Phase
         let result = state.allData;
 
+        // Text search filter
         if (state.searchTerm) {
             const lowerTerm = state.searchTerm.toLowerCase();
             result = result.filter(item => {
-                // Combine searchable fields for checking
                 const categories = (item.categories || []).join(' ');
-                const content = `${item.storeName} ${item.name} ${item.type} ${categories}`.toLowerCase();
+                const dietary = (item.dietaryTags || []).join(' ');
+                const content = `${item.storeName} ${item.storeChain} ${item.name} ${item.brand} ${item.type} ${categories} ${dietary}`.toLowerCase();
                 return content.includes(lowerTerm);
             });
         }
 
-        // B. Sort Phase
+        // Dietary filter
+        if (state.dietFilter) {
+            result = result.filter(item => {
+                const tags = (item.dietaryTags || []).map(t => t.toLowerCase());
+                return tags.includes(state.dietFilter);
+            });
+        }
+
+        // Sort
         if (state.sortColumn) {
             result.sort((a, b) => {
                 let valA = a[state.sortColumn];
                 let valB = b[state.sortColumn];
-
                 if (Array.isArray(valA)) valA = valA.join(', ');
                 if (Array.isArray(valB)) valB = valB.join(', ');
-
-                // Handle specific edge cases (like strings vs numbers)
+                if (valA == null) valA = '';
+                if (valB == null) valB = '';
                 if (typeof valA === 'string') valA = valA.toLowerCase();
                 if (typeof valB === 'string') valB = valB.toLowerCase();
-
                 if (valA < valB) return state.sortDirection === 'asc' ? -1 : 1;
                 if (valA > valB) return state.sortDirection === 'asc' ? 1 : -1;
                 return 0;
             });
         }
 
-        // Update state with processed data
         state.filteredData = result;
-
-        // C. Render Phase
         renderTable();
         updateHeaderUI();
     }
 
-    // --- 3. Event Handlers ---
-
-    // Input Handler
+    // --- Event Handlers ---
     function handleSearchInput() {
-        const input = document.getElementById('searchInput');
-        state.searchTerm = input.value.trim();
+        state.searchTerm = document.getElementById('searchInput').value.trim();
         updatePipeline();
     }
 
-    // Sort Handler
     function handleSort(columnKey) {
-        // Toggle direction if clicking the same column, otherwise reset to asc
         if (state.sortColumn === columnKey) {
             state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
@@ -416,12 +602,26 @@
         updatePipeline();
     }
 
-    // --- 4. Rendering Logic ---
+    // --- Rendering ---
+    function getChainBadge(chain) {
+        if (!chain) return '';
+        const labels = { ica: 'ICA', willys: 'Willys', lidl: 'Lidl' };
+        return `<span class="chain-badge ${chain}">${labels[chain] || chain}</span>`;
+    }
+
+    function getDietaryBadges(tags) {
+        if (!tags || tags.length === 0) return '<span style="color:#ccc;">-</span>';
+        const labels = { vegan: 'Vegan', vegetarian: 'Vegetarisk', laktosfri: 'Laktosfri', glutenfri: 'Glutenfri' };
+        return tags.map(t => {
+            const cls = t.toLowerCase();
+            return `<span class="dietary-badge ${cls}">${labels[cls] || t}</span>`;
+        }).join('');
+    }
+
     function renderTable() {
         tableBody.innerHTML = '';
         const data = state.filteredData;
 
-        // Handle Empty State
         if (data.length === 0) {
             tableElement.style.display = 'none';
             emptyState.style.display = 'block';
@@ -431,33 +631,42 @@
             emptyState.style.display = 'none';
         }
 
-        // Draw Rows
         data.forEach(item => {
             const row = document.createElement('tr');
 
-            // Logic for formatting display (Multibuy vs Single)
             const isMultibuy = item.type === 'multibuy';
-            const priceDisplay = isMultibuy
-                ? `${item.saleQuantity} för ${item.salePriceTotal.toFixed(2)}:-`
-                : `${item.salePrice ? item.salePrice.toFixed(2) + ':-' : ''}`;
+            const isPercentage = item.type === 'percentage';
+            let priceDisplay = '';
+            if (isMultibuy) {
+                priceDisplay = `${item.saleQuantity} för ${item.salePriceTotal.toFixed(2)}:-`;
+            } else if (isPercentage) {
+                priceDisplay = `-${item.discount}%`;
+            } else {
+                priceDisplay = item.salePrice ? item.salePrice.toFixed(2) + ':-' : '';
+            }
 
-            const typeLabel = isMultibuy ? 'Flerpack' : 'Enkel';
-            const typeClass = isMultibuy ? 'multibuy' : 'single';
+            const typeLabel = isMultibuy ? 'Flerpack' : isPercentage ? 'Procent' : 'Enkel';
+            const typeClass = isMultibuy ? 'multibuy' : isPercentage ? 'percentage' : 'single';
 
             const categories = item.categories && item.categories.length > 0
                 ? item.categories.map(c => `<span class="category-badge">${c}</span>`).join('')
-                : '<span style="color: #ccc; font-style: italic;">-</span>';
+                : '<span style="color: #ccc;">-</span>';
+
+            const dietaryBadges = getDietaryBadges(item.dietaryTags);
 
             row.innerHTML = `
-                <td><strong>${item.storeName}</strong></td>
+                <td><strong>${item.storeName}</strong>${getChainBadge(item.storeChain)}</td>
                 <td>${item.name}</td>
+                <td>${item.brand ? `<span class="brand-text">${item.brand}</span>` : '<span style="color:#ccc;">-</span>'}</td>
                 <td>${categories}</td>
+                <td>${dietaryBadges}</td>
                 <td><span class="type-badge ${typeClass}">${typeLabel}</span></td>
                 <td><span class="price-old">${item.originalPrice ? item.originalPrice.toFixed(2) : '-'}</span></td>
                 <td><span class="price-sale">${priceDisplay}</span></td>
-                <td><span class="discount-tag">-${Math.round(item.discountPercentage)}%</span></td>
+                <td>${item.discountPercentage ? `<span class="discount-tag">-${Math.round(item.discountPercentage)}%</span>` : '-'}</td>
                 <td>
                     <a href="${item.productURL}" target="_blank" class="btn-link">Köp</a>
+                    <button class="btn-action" onclick="showProductHistory('${item.name.replace(/'/g, "\\'")}')">Historik</button>
                 </td>
             `;
             tableBody.appendChild(row);
@@ -465,16 +674,13 @@
     }
 
     function updateHeaderUI() {
-        const headers = document.querySelectorAll('th');
+        const headers = document.querySelectorAll('#promotionsTable th');
         headers.forEach(th => {
             th.classList.remove('active-sort');
             const icon = th.querySelector('.sort-icon');
-            if(icon) icon.textContent = '↕';
+            if (icon) icon.innerHTML = '&#8597;';
         });
 
-        // Find the header that matches the current sort column
-        // (Simple way: match by onclick attribute or add data-attributes.
-        // Here we match by the onclick string for simplicity based on previous code)
         const activeHeader = Array.from(headers).find(th =>
             th.getAttribute('onclick') && th.getAttribute('onclick').includes(`'${state.sortColumn}'`)
         );
@@ -482,7 +688,145 @@
         if (activeHeader) {
             activeHeader.classList.add('active-sort');
             const icon = activeHeader.querySelector('.sort-icon');
-            icon.textContent = state.sortDirection === 'asc' ? '▲' : '▼';
+            icon.textContent = state.sortDirection === 'asc' ? '\u25B2' : '\u25BC';
+        }
+    }
+
+    // --- History ---
+    function showProductHistory(productName) {
+        document.getElementById('historyInput').value = productName;
+        switchTabDirect('history');
+        fetchHistory();
+    }
+
+    function switchTabDirect(tab) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tab + 'Panel').classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            if ((tab === 'offers' && b.textContent === 'Erbjudanden') ||
+                (tab === 'history' && b.textContent === 'Prishistorik') ||
+                (tab === 'compare' && b.textContent.includes('Jämför'))) {
+                b.classList.add('active');
+            }
+        });
+    }
+
+    async function fetchHistory() {
+        const name = document.getElementById('historyInput').value.trim();
+        if (!name) return;
+
+        const container = document.getElementById('historyResults');
+        container.innerHTML = '<div class="loading-container"><div class="spinner"></div><p>Söker historik...</p></div>';
+
+        try {
+            const response = await fetch(`/api/offers/history?name=${encodeURIComponent(name)}`);
+            if (!response.ok) throw new Error('Network error');
+            const data = await response.json();
+
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>Ingen historik hittades.</p></div>';
+                return;
+            }
+
+            // Group by product name + store
+            const grouped = {};
+            data.forEach(offer => {
+                const key = `${offer.name} @ ${offer.storeName}`;
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(offer);
+            });
+
+            let html = '';
+            for (const [key, offers] of Object.entries(grouped)) {
+                html += `<div class="history-chart"><h3>${key}</h3><div class="price-timeline">`;
+                offers.forEach(o => {
+                    const from = new Date(o.validFrom).toLocaleDateString('sv-SE');
+                    const to = new Date(o.validTo).toLocaleDateString('sv-SE');
+                    const price = o.type === 'multibuy'
+                        ? `${o.saleQuantity} för ${o.salePriceTotal.toFixed(2)}:-`
+                        : o.type === 'percentage'
+                        ? `-${o.discount}%`
+                        : `${o.salePrice.toFixed(2)}:-`;
+                    html += `
+                        <div class="timeline-card">
+                            <div class="period">${from} — ${to}</div>
+                            <div class="store">${o.storeName} ${getChainBadge(o.storeChain)}</div>
+                            <div class="price">${price}</div>
+                            ${o.originalPrice ? `<div style="color:#999;text-decoration:line-through;font-size:0.85rem;">Ord: ${o.originalPrice.toFixed(2)}:-</div>` : ''}
+                            ${o.discountPercentage ? `<div><span class="discount-tag">-${Math.round(o.discountPercentage)}%</span></div>` : ''}
+                        </div>`;
+                });
+                html += '</div></div>';
+            }
+
+            container.innerHTML = html;
+        } catch (err) {
+            console.error('History error:', err);
+            container.innerHTML = '<div class="empty-state"><p style="color:red">Kunde inte hämta historik.</p></div>';
+        }
+    }
+
+    // --- Compare ---
+    async function fetchCompare() {
+        const query = document.getElementById('compareInput').value.trim();
+        if (!query) return;
+
+        const container = document.getElementById('compareResults');
+        container.innerHTML = '<div class="loading-container"><div class="spinner"></div><p>Söker liknande produkter...</p></div>';
+
+        try {
+            const response = await fetch(`/api/offers/compare?q=${encodeURIComponent(query)}`);
+            if (!response.ok) throw new Error('Network error');
+            const data = await response.json();
+
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>Inga liknande produkter hittades.</p></div>';
+                return;
+            }
+
+            // Sort by effective price for comparison
+            data.sort((a, b) => {
+                const priceA = a.type === 'multibuy' ? (a.salePriceTotal / a.saleQuantity) : a.salePrice;
+                const priceB = b.type === 'multibuy' ? (b.salePriceTotal / b.saleQuantity) : b.salePrice;
+                return priceA - priceB;
+            });
+
+            let html = `<p style="color:var(--text-secondary);margin-bottom:12px;">${data.length} produkter hittades för "${query}" — sorterade efter pris</p>`;
+            html += '<div class="compare-grid">';
+
+            data.forEach((item, idx) => {
+                const effectivePrice = item.type === 'multibuy'
+                    ? (item.salePriceTotal / item.saleQuantity)
+                    : item.salePrice;
+                const priceStr = item.type === 'multibuy'
+                    ? `${item.saleQuantity} för ${item.salePriceTotal.toFixed(2)}:-`
+                    : `${item.salePrice.toFixed(2)}:-`;
+
+                const dietTags = getDietaryBadges(item.dietaryTags);
+
+                html += `
+                    <div class="compare-card" ${idx === 0 ? 'style="border-left-color: #4caf50;"' : ''}>
+                        <h4>${item.name}</h4>
+                        <div class="meta">
+                            ${item.brand ? item.brand + ' | ' : ''}${item.storeName} ${getChainBadge(item.storeChain)}
+                        </div>
+                        <div>
+                            <span class="compare-price">${priceStr}</span>
+                            ${item.originalPrice ? `<span class="compare-orig">${item.originalPrice.toFixed(2)}:-</span>` : ''}
+                            ${item.discountPercentage ? `<span class="compare-discount">-${Math.round(item.discountPercentage)}%</span>` : ''}
+                        </div>
+                        ${effectivePrice > 0 ? `<div style="font-size:0.8rem;color:#666;margin-top:4px;">Styckpris: ${effectivePrice.toFixed(2)}:-</div>` : ''}
+                        <div style="margin-top:6px;">${dietTags}</div>
+                        ${idx === 0 ? '<div style="margin-top:6px;color:#4caf50;font-weight:600;font-size:0.8rem;">Bästa pris</div>' : ''}
+                    </div>`;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        } catch (err) {
+            console.error('Compare error:', err);
+            container.innerHTML = '<div class="empty-state"><p style="color:red">Kunde inte jämföra produkter.</p></div>';
         }
     }
 
