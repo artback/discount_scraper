@@ -39,14 +39,35 @@ func (r *PostgresOfferRepository) Init(ctx context.Context) error {
 
 // InsertOffers uses GORM to perform a bulk UPSERT (Insert or Update) operation.
 // The unique index now includes valid_from, so each week's offers are stored separately.
+// Offers are deduplicated by (store_name, name, valid_from) before insertion to avoid
+// PostgreSQL's "ON CONFLICT DO UPDATE command cannot affect row a second time" error.
 func (r *PostgresOfferRepository) InsertOffers(ctx context.Context, offers []models.Offer) (int, error) {
 	if len(offers) == 0 {
 		return 0, nil
 	}
+
+	// Deduplicate: keep the last occurrence for each (store_name, name, valid_from) key.
+	type key struct {
+		StoreName string
+		Name      string
+		ValidFrom time.Time
+	}
+	seen := make(map[key]int, len(offers))
+	deduped := make([]models.Offer, 0, len(offers))
+	for _, o := range offers {
+		k := key{o.StoreName, o.Name, o.ValidFrom}
+		if idx, exists := seen[k]; exists {
+			deduped[idx] = o // overwrite with latest
+		} else {
+			seen[k] = len(deduped)
+			deduped = append(deduped, o)
+		}
+	}
+
 	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "store_name"}, {Name: "name"}, {Name: "valid_from"}},
 		UpdateAll: true,
-	}).CreateInBatches(&offers, 100)
+	}).CreateInBatches(&deduped, 100)
 
 	if result.Error != nil {
 		return 0, fmt.Errorf("gorm bulk upsert failed: %w", result.Error)

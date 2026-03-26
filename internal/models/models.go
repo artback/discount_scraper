@@ -82,21 +82,23 @@ type Offer struct {
 	Brand string `json:"brand" gorm:"type:varchar(100);index"`
 	// the url of the product
 	ProductURL string `json:"productURL" gorm:"type:varchar(2048)"`
+	// the url of the product image/thumbnail
+	ImageURL string `json:"imageURL" gorm:"type:varchar(2048)"`
 	// the type of the offer
 	Type string `json:"type" gorm:"type:varchar(50)"`
 
 	// the original price of the product
-	OriginalPrice float64 `json:"originalPrice" gorm:"type:numeric(10, 2)"`
+	OriginalPrice float64 `json:"originalPrice" gorm:"type:numeric(12, 2)"`
 	// the sale price of the product
-	SalePrice float64 `json:"salePrice" gorm:"type:numeric(10, 2);not null"`
+	SalePrice float64 `json:"salePrice" gorm:"type:numeric(12, 2);not null"`
 	// the quantity of the product for the sale price
 	SaleQuantity int `json:"saleQuantity"`
 	// the total price of the sale
-	SalePriceTotal float64 `json:"salePriceTotal" gorm:"type:numeric(10, 2)"`
+	SalePriceTotal float64 `json:"salePriceTotal" gorm:"type:numeric(12, 2)"`
 	// the discount of the product
 	Discount int `json:"discount"`
 	// the discount percentage of the product
-	DiscountPercentage float64 `json:"discountPercentage" gorm:"type:numeric(5, 2)"`
+	DiscountPercentage float64 `json:"discountPercentage" gorm:"type:numeric(7, 2)"`
 
 	// Categories for the product (e.g. Mejeri, Frukt & Grönt)
 	Categories StringArray `json:"categories" gorm:"type:text[]"`

@@ -85,21 +85,24 @@ func main() {
 	}
 
 	// 6. Execution Loop: Scrape and Save in parallel
-	g, gCtx := errgroup.WithContext(ctx)
+	// Use a plain errgroup (not WithContext) so one store's failure doesn't cancel others.
+	var g errgroup.Group
 
 	for _, store := range targetStores {
 		g.Go(func() error {
 			log.Printf("Starting scrape for: %s (%s)", store.Name, store.Chain)
 
-			offers, err := offerService.GetStoreOffers(gCtx, store)
+			offers, err := offerService.GetStoreOffers(ctx, store)
 			if err != nil {
-				return fmt.Errorf("error scraping %s: %w", store.Name, err)
+				log.Printf("Warning: error scraping %s: %v", store.Name, err)
+				return nil // don't fail the group
 			}
 
 			log.Printf("Successfully processed %d offers from %s. Starting insertion...", len(offers), store.Name)
-			insertedOrUpdatedCount, err := offerRepo.InsertOffers(gCtx, offers)
+			insertedOrUpdatedCount, err := offerRepo.InsertOffers(ctx, offers)
 			if err != nil {
-				return fmt.Errorf("error inserting offers for %s: %w", store.Name, err)
+				log.Printf("Warning: error inserting offers for %s: %v", store.Name, err)
+				return nil
 			}
 
 			log.Printf("Successfully inserted/updated %d offers from %s", insertedOrUpdatedCount, store.Name)
@@ -108,9 +111,7 @@ func main() {
 	}
 
 	// 7. Wait for all goroutines to complete.
-	if err := g.Wait(); err != nil {
-		log.Fatalf("One or more scraping/insertion tasks failed: %v", err)
-	}
+	g.Wait()
 
 	// 8. Final Output
 	totalCount, err := offerRepo.CountOffers(ctx)

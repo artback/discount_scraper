@@ -16,8 +16,11 @@ type RawOffer struct {
 	PromotionID  string
 	Name         string
 	Brand        string // Brand name if extractable from the page
+	ImageURL     string // URL of the product image/thumbnail
 	OriginalText string
 	DealText     string
+	ValidFrom    string // Optional: override validity period (YYYY-MM-DD)
+	ValidTo      string // Optional: override validity period (YYYY-MM-DD)
 }
 
 // OfferParser defines the contract for scraping and extracting raw offer data
@@ -66,11 +69,24 @@ func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([
 			return
 		}
 
+		brand, _ := sel.Attr("data-promotion-brand")
+		imageURL, _ := sel.Find(".offer-card__image-inner").Attr("src")
+
+		// Use the sr-only element for the deal text — it has the correct,
+		// unambiguous price (e.g., "9,90 kr/st", "2 för 85 kr") unlike the
+		// splash text which concatenates sub-elements without separators.
+		dealText := strings.ToLower(strings.TrimSpace(sel.Find(".price-splash .sr-only").Text()))
+		if dealText == "" {
+			dealText = strings.ToLower(sel.Find(".price-splash__text").Text())
+		}
+
 		rawOffers = append(rawOffers, RawOffer{
 			PromotionID:  promotionID,
 			Name:         name,
+			Brand:        strings.TrimSpace(brand),
+			ImageURL:     imageURL,
 			OriginalText: sel.Find(".offer-card__text").Text(),
-			DealText:     strings.ToLower(sel.Find(".price-splash__text").Text()),
+			DealText:     dealText,
 		})
 	})
 

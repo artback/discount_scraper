@@ -52,9 +52,12 @@ var (
 	singlePriceRegex   = regexp.MustCompile(`(\d+[\.,]?\d*)\s*(?:[-:\/]|kr|st|kg)*`)
 	multibuyRegex      = regexp.MustCompile(`(\d+)\s*(?:för|st)\s*([\d\s:,\.]+)`)
 	percentageRegex    = regexp.MustCompile(`(\d+)%`)
+	// "Köp 3 betala för 2" — buy X pay for Y pattern
+	buyPayRegex = regexp.MustCompile(`(?i)köp\s*(\d+)\s*betala\s*för\s*(\d+)`)
 )
 
 // cleanAndParse removes currency separators and whitespace to prepare for float conversion.
+// Swedish prices use ":" as decimal separator (e.g., "17:90" = 17.90 kr).
 func cleanAndParse(priceStr string) float64 {
 	cleanStr := strings.ReplaceAll(priceStr, ":", ".")
 	cleanStr = strings.ReplaceAll(cleanStr, ",", ".")
@@ -65,9 +68,6 @@ func cleanAndParse(priceStr string) float64 {
 	price, err := strconv.ParseFloat(cleanStr, 64)
 	if err != nil {
 		return 0
-	}
-	if price > 1000 && !strings.Contains(priceStr, ":") {
-		return price / 100
 	}
 	return price
 }
@@ -146,14 +146,13 @@ func buildStoreURL(store models.Store) string {
 	switch store.Chain {
 	case "willys":
 		if store.URLSlug != "" {
-			return fmt.Sprintf("%s/%s", WILLYS_BASE_URL, store.URLSlug)
+			// Willys uses StoreID query parameter for store-specific offers
+			return fmt.Sprintf("%s/butik?StoreID=%s", WILLYS_BASE_URL, store.URLSlug)
 		}
 		return WILLYS_BASE_URL
 	case "lidl":
-		if store.URLSlug != "" {
-			return fmt.Sprintf("%s/%s", LIDL_BASE_URL, store.URLSlug)
-		}
-		return LIDL_BASE_URL
+		// Lidl uses a flyer API. URLSlug can be a flyer_identifier or empty for auto-discovery.
+		return store.URLSlug
 	default: // "ica"
 		return fmt.Sprintf("%s/%s", ICA_BASE_URL, store.URLSlug)
 	}
@@ -163,9 +162,13 @@ func buildStoreURL(store models.Store) string {
 func buildProductURL(store models.Store, promotionID string) string {
 	switch store.Chain {
 	case "willys":
-		return fmt.Sprintf("%s/%s", WILLYS_BASE_URL, promotionID)
+		// Willys promotionID is already a relative path like /erbjudanden/offline-...
+		if strings.HasPrefix(promotionID, "/") {
+			return "https://www.willys.se" + promotionID
+		}
+		return fmt.Sprintf("https://www.willys.se/erbjudanden/%s", promotionID)
 	case "lidl":
-		return fmt.Sprintf("%s/%s", LIDL_BASE_URL, promotionID)
+		return "https://www.lidl.se/c/reklamblad/s10018018"
 	default: // "ica"
 		return fmt.Sprintf("%s/%s?id=%s&action=details", ICA_BASE_URL, store.URLSlug, promotionID)
 	}
@@ -209,7 +212,7 @@ func (s *offerService) GetStoreOffers(ctx context.Context, store models.Store) (
 	var productNames []string
 	var tempOffers []models.Offer
 
-	validFrom, validTo := getValidityPeriod()
+	defaultFrom, defaultTo := getValidityPeriod()
 
 	for _, rawDeal := range rawDeals {
 		originalPrice := 0.0
@@ -217,11 +220,25 @@ func (s *offerService) GetStoreOffers(ctx context.Context, store models.Store) (
 			originalPrice = parsePrice(match[1])
 		}
 
+		// Use offer-specific validity dates if provided, otherwise fall back to default week
+		validFrom, validTo := defaultFrom, defaultTo
+		if rawDeal.ValidFrom != "" {
+			if t, err := time.Parse("2006-01-02", rawDeal.ValidFrom); err == nil {
+				validFrom = t
+			}
+		}
+		if rawDeal.ValidTo != "" {
+			if t, err := time.Parse("2006-01-02", rawDeal.ValidTo); err == nil {
+				validTo = time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 999999999, t.Location())
+			}
+		}
+
 		deal := models.Offer{
 			StoreName:     store.Name,
 			StoreChain:    chain,
 			Name:          rawDeal.Name,
 			Brand:         rawDeal.Brand,
+			ImageURL:      rawDeal.ImageURL,
 			OriginalPrice: originalPrice,
 			Type:          "unknown",
 			ValidFrom:     validFrom,
@@ -231,7 +248,16 @@ func (s *offerService) GetStoreOffers(ctx context.Context, store models.Store) (
 		deal.ProductURL = buildProductURL(store, rawDeal.PromotionID)
 
 		// Determine Offer Type and Extract Sale Details
-		if percentageMatch := percentageRegex.FindStringSubmatch(rawDeal.DealText); len(percentageMatch) > 1 {
+		if buyPayMatch := buyPayRegex.FindStringSubmatch(rawDeal.DealText); len(buyPayMatch) > 2 {
+			// "Köp 3 betala för 2" — buy X pay for Y
+			buyQty, _ := strconv.Atoi(buyPayMatch[1])
+			payQty, _ := strconv.Atoi(buyPayMatch[2])
+			deal.Type = "multibuy"
+			deal.SaleQuantity = buyQty
+			if originalPrice > 0 && buyQty > 0 {
+				deal.SalePriceTotal = originalPrice * float64(payQty)
+			}
+		} else if percentageMatch := percentageRegex.FindStringSubmatch(rawDeal.DealText); len(percentageMatch) > 1 {
 			deal.Type = "percentage"
 			deal.Discount, _ = strconv.Atoi(percentageMatch[1])
 		} else if multibuyMatch := multibuyRegex.FindStringSubmatch(rawDeal.DealText); len(multibuyMatch) > 2 {
@@ -248,6 +274,13 @@ func (s *offerService) GetStoreOffers(ctx context.Context, store models.Store) (
 		}
 
 		deal.DiscountPercentage = calculateDiscount(deal)
+
+		// Skip offers where we know there's no discount:
+		// An explicit original price was parsed from the page and equals the sale price.
+		hasDiscount := deal.DiscountPercentage > 0 || deal.Discount > 0
+		if originalPrice > 0 && !hasDiscount {
+			continue
+		}
 
 		tempOffers = append(tempOffers, deal)
 		productNames = append(productNames, deal.Name)

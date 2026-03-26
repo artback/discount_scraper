@@ -185,8 +185,16 @@ func (o OfferApi) compareHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// indexHandler serves the main page.
+// indexHandler serves the main page for any non-API route (SPA catch-all).
 func indexHandler(w http.ResponseWriter, r *http.Request) {
+	// Serve static files from web/ if they exist, otherwise serve index.html
+	if r.URL.Path != "/" && r.URL.Path != "" {
+		// Don't interfere with /api routes
+		if len(r.URL.Path) > 4 && r.URL.Path[:4] == "/api" {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	http.ServeFile(w, r, "web/index.html")
 }
 
