@@ -2,200 +2,153 @@ basePath: /
 consumes:
     - application/json
 definitions:
-    DeletedAt:
-        $ref: '#/definitions/NullTime'
-    Model:
-        description: |-
-            type User struct {
-            gorm.Model
-            }
-        properties:
-            CreatedAt:
-                format: date-time
-                type: string
-            DeletedAt:
-                $ref: '#/definitions/DeletedAt'
-            ID:
-                format: uint64
-                type: integer
-            UpdatedAt:
-                format: date-time
-                type: string
-        title: |-
-            Model a basic GoLang struct which includes the following fields: ID, CreatedAt, UpdatedAt, DeletedAt
-            It may be embedded into your model or you may build your own model without it
-        type: object
-        x-go-package: gorm.io/gorm
-    NullTime:
-        description: |-
-            NullTime implements the [Scanner] interface so
-            it can be used as a scan destination, similar to [NullString].
-        properties:
-            Time:
-                format: date-time
-                type: string
-            Valid:
-                type: boolean
-        title: NullTime represents a [time.Time] that may be null.
-        type: object
-        x-go-package: database/sql
     Offer:
         properties:
-            CreatedAt:
-                format: date-time
-                type: string
-            DeletedAt:
-                $ref: '#/definitions/DeletedAt'
             ID:
                 format: uint64
                 type: integer
+            CreatedAt:
+                format: date-time
+                type: string
             UpdatedAt:
                 format: date-time
                 type: string
-            discount:
-                description: the discount of the product
-                format: int64
-                type: integer
-                x-go-name: Discount
-            discountPercentage:
-                description: the discount percentage of the product
-                format: double
-                type: number
-                x-go-name: DiscountPercentage
+            storeName:
+                description: the name of the store
+                type: string
+            storeChain:
+                description: the store chain (ica, lidl, willys)
+                type: string
             name:
                 description: the name of the product
                 type: string
-                x-go-name: Name
-            originalPrice:
-                description: |-
-                    Use pointers for omitempty/nullable fields in the DB if they can be nil
-                    the original price of the product
-                format: double
-                type: number
-                x-go-name: OriginalPrice
+            brand:
+                description: the brand of the product
+                type: string
             productURL:
                 description: the url of the product
                 type: string
-                x-go-name: ProductURL
+            type:
+                description: the type of the offer (single, multibuy, percentage, unknown)
+                type: string
+            originalPrice:
+                description: the original price of the product
+                format: double
+                type: number
             salePrice:
                 description: the sale price of the product
                 format: double
                 type: number
-                x-go-name: SalePrice
             salePriceTotal:
-                description: the total price of the sale
+                description: the total price of a multi-buy sale
                 format: double
                 type: number
-                x-go-name: SalePriceTotal
             saleQuantity:
-                description: the quantity of the product for the sale price
+                description: the quantity for multi-buy deals
                 format: int64
                 type: integer
-                x-go-name: SaleQuantity
-            storeName:
-                description: the name of the store
-                type: string
-                x-go-name: StoreName
-            type:
-                description: the type of the offer
-                type: string
-                x-go-name: Type
-        required:
-            - storeName
-            - name
-            - productURL
-            - type
-            - salePrice
-        title: Offer represents an offer for a product.
-        type: object
-        x-go-package: grocery_scraper/internal/models
-    OfferResponse:
-        properties:
             discount:
-                description: the discount of the product
+                description: the raw discount value
                 format: int64
                 type: integer
-                x-go-name: Discount
             discountPercentage:
-                description: the discount percentage of the product
+                description: the calculated discount percentage
                 format: double
                 type: number
-                x-go-name: DiscountPercentage
-            id:
-                description: the id of the offer
-                format: uint64
-                type: integer
-                x-go-name: ID
-            name:
-                description: the name of the product
+            categories:
+                description: grocery categories (e.g. Mejeri, Frukt & Grönt)
+                type: array
+                items:
+                    type: string
+            dietaryTags:
+                description: dietary tags (e.g. vegan, vegetarian, laktosfri, glutenfri)
+                type: array
+                items:
+                    type: string
+            validFrom:
+                format: date-time
                 type: string
-                x-go-name: Name
-            originalPrice:
-                description: |-
-                    Use pointers for omitempty/nullable fields in the DB if they can be nil
-                    the original price of the product
-                format: double
-                type: number
-                x-go-name: OriginalPrice
-            productURL:
-                description: the url of the product
+            validTo:
+                format: date-time
                 type: string
-                x-go-name: ProductURL
-            salePrice:
-                description: the sale price of the product
-                format: double
-                type: number
-                x-go-name: SalePrice
-            salePriceTotal:
-                description: the total price of the sale
-                format: double
-                type: number
-                x-go-name: SalePriceTotal
-            saleQuantity:
-                description: the quantity of the product for the sale price
-                format: int64
-                type: integer
-                x-go-name: SaleQuantity
-            storeName:
-                description: the name of the store
-                type: string
-                x-go-name: StoreName
-            type:
-                description: the type of the offer
-                type: string
-                x-go-name: Type
         required:
-            - id
             - storeName
             - name
-            - productURL
             - type
             - salePrice
-        title: OfferResponse represents an offer for a product for the swagger documentation.
+        title: Offer represents a product offer from a grocery store.
         type: object
-        x-go-package: grocery_scraper/internal/models
 host: localhost:8080
 info:
+    description: |
+        API for retrieving scraped grocery store discount data from ICA, Willys, and Lidl.
+        Supports product categorization, dietary tagging (vegan/vegetarian), brand extraction,
+        historical price tracking, and cross-store product comparison.
     license:
         name: MIT
         url: http://opensource.org/licenses/MIT
-    termsOfService: there are no TOS at this moment, use at your own risk we take no responsibility
-    title: 'classification: an API for retrieving scraped data.'
-    version: 1.0.0
+    title: Grocery Discount Scraper API
+    version: 2.0.0
 paths:
     /api/offers:
         get:
             operationId: listOffers
+            summary: Returns all currently active offers.
             produces:
                 - application/json
             responses:
                 "200":
-                    description: An array of offers
+                    description: An array of active offers
                     schema:
                         items:
-                            $ref: '#/definitions/OfferResponse'
+                            $ref: '#/definitions/Offer'
                         type: array
-            summary: Returns a list of offers.
+            tags:
+                - offers
+    /api/offers/history:
+        get:
+            operationId: getOfferHistory
+            summary: Returns historical offers for a product across all weeks.
+            parameters:
+                - name: name
+                  in: query
+                  description: Product name to search for (partial match, case-insensitive)
+                  required: true
+                  type: string
+            produces:
+                - application/json
+            responses:
+                "200":
+                    description: An array of historical offers sorted by date descending
+                    schema:
+                        items:
+                            $ref: '#/definitions/Offer'
+                        type: array
+                "400":
+                    description: Missing required 'name' parameter
+            tags:
+                - offers
+    /api/offers/compare:
+        get:
+            operationId: compareOffers
+            summary: Find similar products for price comparison across stores and brands.
+            parameters:
+                - name: q
+                  in: query
+                  description: "Search query for product type (e.g., pasta, mjölk, kaffe)"
+                  required: true
+                  type: string
+            produces:
+                - application/json
+            responses:
+                "200":
+                    description: An array of similar offers for comparison
+                    schema:
+                        items:
+                            $ref: '#/definitions/Offer'
+                        type: array
+                "400":
+                    description: Missing required 'q' parameter
             tags:
                 - offers
 produces:

@@ -14,12 +14,11 @@ import (
 	"gorm.io/gorm"
 )
 
-// --- Main Application Logic ---
 func main() {
 	// 1. Load configuration
 	appConfig := config.Init()
 	dsn := appConfig.DBConn
-	targetStores := appConfig.Stores // Get stores from the config struct
+	targetStores := appConfig.Stores
 
 	if len(targetStores) == 0 {
 		log.Fatal("No target stores configured. Please add stores to config.yaml or check defaults.")
@@ -35,7 +34,6 @@ func main() {
 	log.Println("Successfully connected to PostgreSQL using GORM!")
 
 	// 3. Dependency Injection: Initialize components
-	icaRepo := repository.NewICARepository()
 	offerRepo := repository.NewPostgresOfferRepository(db)
 
 	// 4. Database Migration
@@ -62,28 +60,49 @@ func main() {
 		log.Println("No AI API key provided. Categorization will be skipped.")
 	}
 
-	par := parser.NewOfferParser()
-	offerService := service.NewOfferService(icaRepo, par, categorizer)
+	// 5. Register fetchers and parsers for each store chain
+	fetchers := map[string]service.Fetcher{
+		"ica":    repository.NewICARepository(),
+		"willys": repository.NewWillysRepository(),
+		"lidl":   repository.NewLidlRepository(),
+	}
 
-	// Initialize the errgroup.Group
-	g, gCtx := errgroup.WithContext(ctx)
+	parsers := map[string]parser.OfferParser{
+		"ica":    parser.NewICAParser(),
+		"willys": parser.NewWillysParser(),
+		"lidl":   parser.NewLidlParser(),
+	}
 
-	// 5. Execution Loop: Scrape and Save in parallel
+	offerService := service.NewOfferService(fetchers, parsers, categorizer)
+
+	// Log which chains are configured
+	chainCounts := make(map[string]int)
+	for _, store := range targetStores {
+		chainCounts[store.Chain]++
+	}
+	for chain, count := range chainCounts {
+		log.Printf("Registered %d %s store(s)", count, chain)
+	}
+
+	// 6. Execution Loop: Scrape and Save in parallel
+	// Use a plain errgroup (not WithContext) so one store's failure doesn't cancel others.
+	var g errgroup.Group
+
 	for _, store := range targetStores {
 		g.Go(func() error {
-			log.Printf("Starting scrape for: %s", store.Name)
+			log.Printf("Starting scrape for: %s (%s)", store.Name, store.Chain)
 
-			// Use the context from the errgroup for scrape calls
 			offers, err := offerService.GetStoreOffers(ctx, store)
 			if err != nil {
-				return fmt.Errorf("error scraping %s: %w", store.Name, err)
+				log.Printf("Warning: error scraping %s: %v", store.Name, err)
+				return nil // don't fail the group
 			}
 
 			log.Printf("Successfully processed %d offers from %s. Starting insertion...", len(offers), store.Name)
-			//Use the context from the errgroup for insertion calls
-			insertedOrUpdatedCount, err := offerRepo.InsertOffers(gCtx, offers)
+			insertedOrUpdatedCount, err := offerRepo.InsertOffers(ctx, offers)
 			if err != nil {
-				return fmt.Errorf("error inserting offers for %s: %w", store.Name, err)
+				log.Printf("Warning: error inserting offers for %s: %v", store.Name, err)
+				return nil
 			}
 
 			log.Printf("Successfully inserted/updated %d offers from %s", insertedOrUpdatedCount, store.Name)
@@ -91,12 +110,10 @@ func main() {
 		})
 	}
 
-	// 6. Wait for all goroutines to complete.
-	if err := g.Wait(); err != nil {
-		log.Fatalf("One or more scraping/insertion tasks failed: %v", err)
-	}
+	// 7. Wait for all goroutines to complete.
+	g.Wait()
 
-	// 7. Final Output
+	// 8. Final Output
 	totalCount, err := offerRepo.CountOffers(ctx)
 	if err != nil {
 		log.Printf("Warning: Could not get final offer count from DB: %v", err)

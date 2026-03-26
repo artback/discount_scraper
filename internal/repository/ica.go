@@ -17,25 +17,19 @@ const (
 	ICA_OFFERS_CONTAINER_SELECTOR = ".offers__container"
 )
 
-// ICARepository defines the contract for fetching ICA data.
-// This is the interface you would mock for testing.
-type ICARepository interface {
-	Fetch(ctx context.Context, url string) (io.Reader, error)
-}
-
-// icaRepositoryImpl is the concrete implementation that performs HTTP requests.
-type icaRepositoryImpl struct {
+// ICARepository fetches rendered HTML from ICA store pages.
+type ICARepository struct {
 	Client *http.Client
 }
 
-// NewICARepository creates and returns a new repository instance.
-func NewICARepository() ICARepository {
-	return &icaRepositoryImpl{
+// NewICARepository creates and returns a new ICA repository instance.
+func NewICARepository() *ICARepository {
+	return &ICARepository{
 		Client: &http.Client{},
 	}
 }
 
-func (r *icaRepositoryImpl) Fetch(ctx context.Context, url string) (io.Reader, error) {
+func (r *ICARepository) Fetch(ctx context.Context, url string) (io.Reader, error) {
 	return headless.FetchRenderedContent(ctx, url, ICAOfferWaitStrategy, ICA_OFFERS_CONTAINER_SELECTOR)
 }
 
@@ -54,7 +48,6 @@ func ICAOfferWaitStrategy(ctx context.Context, url string) error {
 		return fmt.Errorf("could not navigate or read list length from '%s': %w", url, err)
 	}
 
-	// Convert the string length to an integer.
 	listLength, err := strconv.Atoi(listLengthStr)
 	if err != nil || listLength <= 0 {
 		return fmt.Errorf("could not parse valid list length from attribute value '%s'", listLengthStr)
@@ -62,10 +55,8 @@ func ICAOfferWaitStrategy(ctx context.Context, url string) error {
 
 	log.Printf("ICA strategy: Waiting for %d offers to render.", listLength)
 
-	// --- Phase 2: Wait for all offers to render ---
 	lastItemSelector := fmt.Sprintf("%s:nth-child(%d)", ICA_OFFER_CARD_SELECTOR, listLength)
 
-	// This is the custom wait task specific to the ICA page structure.
 	waitTask := chromedp.Tasks{
 		chromedp.WaitVisible(lastItemSelector, chromedp.ByQuery),
 	}

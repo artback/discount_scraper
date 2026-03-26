@@ -4,257 +4,812 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Erbjudanden & Kampanjer 🛒</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <title>Erbjudanden & Kampanjer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --primary-color: #3f51b5;
-            --primary-dark: #303f9f;
-            --accent-color: #ff9800;
-            --background-color: #f5f7fa;
-            /* Slightly cooler grey */
-            --surface-color: #ffffff;
-            --text-color: #333333;
-            --text-secondary: #666666;
-            --border-radius: 8px;
-            /* Softer corners */
-            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --primary: #2d6a4f;
+            --primary-light: #40916c;
+            --primary-dark: #1b4332;
+            --primary-bg: rgba(45,106,79,0.06);
+            --accent: #e76f51;
+            --accent-light: #f4a261;
+            --bg: #f8f6f3;
+            --surface: #ffffff;
+            --text: #2d3436;
+            --text-secondary: #636e72;
+            --text-muted: #b2bec3;
+            --border: #e8e4df;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+            --shadow-lg: 0 12px 32px rgba(0,0,0,0.08);
+            --vegan-color: #2d6a4f;
+            --vegetarian-color: #52b788;
+            --laktosfri-color: #0077b6;
+            --glutenfri-color: #e76f51;
+            --transition: 0.2s ease;
         }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Roboto', sans-serif;
-            margin: 0;
-            padding: 40px 20px;
-            background-color: var(--background-color);
-            color: var(--text-color);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: auto;
+        /* --- Sticky Header --- */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(255,255,255,0.92);
         }
 
-        h1 {
-            text-align: center;
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px 24px 0 24px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+
+        .brand h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
             color: var(--primary-dark);
-            margin-bottom: 40px;
-            font-weight: 300;
-            font-size: 2.5rem;
+            letter-spacing: -0.02em;
         }
 
-        /* --- Search Bar --- */
+        .brand h1 span {
+            color: var(--accent);
+        }
+
+        /* --- Tabs --- */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 14px;
+            font-family: inherit;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-badge {
+            position: absolute;
+            top: 4px;
+            right: 2px;
+            background: var(--accent);
+            color: white;
+            border-radius: 10px;
+            min-width: 18px;
+            height: 18px;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+        }
+
+        /* --- Main Content --- */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* --- Panel Transitions --- */
+        .panel { display: none; animation: fadeIn 0.25s ease; }
+        .panel.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Controls --- */
         .controls {
             margin-bottom: 20px;
-            position: relative;
-            max-width: 500px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
         }
 
         .search-wrapper {
             position: relative;
-            display: flex;
-            align-items: center;
+            flex: 1;
+            min-width: 240px;
+            max-width: 480px;
         }
 
         .search-icon {
             position: absolute;
-            left: 16px;
-            color: var(--text-secondary);
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
             pointer-events: none;
         }
 
-        #searchInput {
+        .search-input {
             width: 100%;
-            padding: 16px 16px 16px 48px;
-            /* Space for icon */
-            border: 1px solid #e0e0e0;
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow-sm);
-            font-size: 16px;
-            transition: all 0.3s ease;
+            padding: 12px 14px 12px 44px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-family: inherit;
+            background: var(--surface);
+            transition: all var(--transition);
+            color: var(--text);
         }
 
-        #searchInput:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.15);
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(45,106,79,0.1);
             outline: none;
         }
 
-        /* --- Table Styling --- */
-        .table-card {
-            background-color: var(--surface-color);
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow-md);
-            overflow: hidden;
-            /* Clips the corners */
-        }
+        .search-input::placeholder { color: var(--text-muted); }
 
-        .table-wrapper {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 800px;
-            /* Prevent squishing on mobile */
-        }
-
-        thead {
-            background-color: var(--primary-color);
-            color: white;
-        }
-
-        th {
-            padding: 18px 20px;
-            text-align: left;
+        /* --- Filter Toggle (mobile) --- */
+        .filter-toggle {
+            display: none;
+            padding: 10px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--surface);
+            font-family: inherit;
+            font-size: 13px;
             font-weight: 500;
+            color: var(--text-secondary);
             cursor: pointer;
-            user-select: none;
-            white-space: nowrap;
-            transition: background 0.2s;
+            gap: 6px;
+            align-items: center;
         }
 
-        th:hover {
-            background-color: var(--primary-dark);
+        .filter-toggle svg { flex-shrink: 0; }
+
+        .filter-section {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
         }
 
-        /* Sort Arrows */
-        th span.sort-icon {
-            display: inline-block;
-            margin-left: 5px;
-            font-size: 0.8em;
-            opacity: 0.5;
+        .filter-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
-        th.active-sort span.sort-icon {
-            opacity: 1;
-            color: #ffeb3b;
-        }
-
-        td {
-            padding: 16px 20px;
-            border-bottom: 1px solid #f0f0f0;
-            vertical-align: middle;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        tbody tr:hover {
-            background-color: #f8f9ff;
-        }
-
-        /* --- Badges & UI --- */
-        .type-badge {
-            padding: 6px 12px;
+        .filter-btn {
+            padding: 7px 14px;
+            border: 1.5px solid var(--border);
             border-radius: 20px;
-            font-size: 0.75rem;
+            background: var(--surface);
+            font-size: 12px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .filter-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+        .filter-btn.active { background: var(--vegan-color); color: white; border-color: var(--vegan-color); }
+        .filter-btn.active-veg { background: var(--vegetarian-color); color: white; border-color: var(--vegetarian-color); }
+        .filter-btn.active-lakt { background: var(--laktosfri-color); color: white; border-color: var(--laktosfri-color); }
+        .filter-btn.active-glut { background: var(--glutenfri-color); color: white; border-color: var(--glutenfri-color); }
+
+        .sort-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .sort-row label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .sort-btn {
+            padding: 6px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .sort-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+        .sort-btn.active-sort { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* --- Offer Card Grid --- */
+        .offer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+        }
+
+        .offer-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 16px;
+            display: flex;
+            gap: 14px;
+            transition: box-shadow var(--transition), transform var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .offer-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        .offer-thumb-wrap {
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius-sm);
+            background: #f5f3f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .offer-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Lidl flyer page crops: zoom into a horizontal band at the right y-position */
+        .lidl-crop {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(3);
+            transform-origin: center;
+        }
+
+        .offer-thumb-placeholder {
+            color: var(--text-muted);
+            font-size: 28px;
+        }
+
+        .offer-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .offer-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .offer-name {
+            font-weight: 600;
+            font-size: 14px;
+            line-height: 1.3;
+            color: var(--text);
+        }
+
+        .offer-brand {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .offer-store-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .offer-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .offer-sale-price {
+            font-size: 1.2rem;
             font-weight: 700;
-            letter-spacing: 0.5px;
+            color: var(--primary-dark);
+        }
+
+        .offer-orig-price {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .offer-discount-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            background: var(--accent);
+            padding: 2px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .offer-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .offer-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-top: 4px;
+        }
+
+        /* --- Save Button (heart) --- */
+        .btn-heart {
+            background: none;
+            border: 1.5px solid var(--border);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: var(--text-muted);
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+
+        .btn-heart:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-heart.saved { background: var(--accent); border-color: var(--accent); color: white; }
+
+        .btn-history-link {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary-light);
+            text-decoration: none;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: none;
+            font-family: inherit;
+            transition: all var(--transition);
+        }
+
+        .btn-history-link:hover {
+            background: var(--primary-bg);
+            border-color: var(--primary-light);
+        }
+
+        .btn-store-link {
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            text-decoration: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: none;
+            background: var(--primary);
+            font-family: inherit;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-store-link:hover {
+            background: var(--primary-dark);
+        }
+
+        /* --- Badges --- */
+        .chain-badge {
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .chain-badge.ica { background: #e81e25; color: white; }
+        .chain-badge.willys { background: #1a1a1a; color: #f7e100; }
+        .chain-badge.lidl { background: #0050aa; color: #fff000; }
+
+        .category-badge {
+            background: #eef2f7;
+            color: #4a6fa5;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .dietary-badge {
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .dietary-badge.vegan { background: #d8f3dc; color: #1b4332; }
+        .dietary-badge.vegetarian { background: #e9f5db; color: #3a5a1c; }
+        .dietary-badge.laktosfri { background: #d0e8f2; color: #065a82; }
+        .dietary-badge.glutenfri { background: #fce4d6; color: #b84a1c; }
+
+        .type-badge {
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
             text-transform: uppercase;
         }
 
-        .type-badge.multibuy {
-            background-color: #fff3e0;
-            color: #e65100;
-        }
-
-        .type-badge.single {
-            background-color: #e8f5e9;
-            color: #2e7d32;
-        }
-
-        .category-badge {
-            background-color: #e3f2fd;
-            color: #1565c0;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            margin-right: 4px;
-            display: inline-block;
-            margin-bottom: 2px;
-        }
-
-        .price-old {
-            color: var(--text-secondary);
-            text-decoration: line-through;
-            font-size: 0.9em;
-        }
-
-        .price-sale {
-            font-weight: 700;
-            color: #2e7d32;
-            display: block;
-        }
-
-        .discount-tag {
-            color: #c2185b;
-            font-weight: 700;
-            background: #fce4ec;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-
-        .btn-link {
-            text-decoration: none;
-            color: var(--primary-color);
-            font-weight: 500;
-            border: 1px solid var(--primary-color);
-            padding: 8px 14px;
-            border-radius: 6px;
-            transition: all 0.2s;
-            display: inline-block;
-        }
-
-        .btn-link:hover {
-            background-color: var(--primary-color);
-            color: white;
-        }
+        .type-badge.multibuy { background: #fff3e0; color: #e65100; }
+        .type-badge.single { background: #e8f5e9; color: #2e7d32; }
+        .type-badge.percentage { background: #fce4ec; color: #c2185b; }
 
         /* --- States --- */
-        .loading-container,
-        .empty-state {
+        .loading-container, .empty-state {
             text-align: center;
-            padding: 60px 20px;
+            padding: 80px 20px;
             color: var(--text-secondary);
         }
 
-        /* CSS Spinner */
+        .empty-state p { margin: 4px 0; }
+
         .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid var(--primary-color);
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 15px auto;
+            width: 36px;
+            height: 36px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px auto;
         }
 
         @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
+        /* --- History Panel --- */
+        .history-chart {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        .history-chart h3 {
+            margin: 0 0 16px 0;
+            font-size: 1rem;
+            color: var(--primary-dark);
+        }
+
+        .price-timeline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timeline-card {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            min-width: 180px;
+            flex: 1;
+            border-left: 3px solid var(--primary-light);
+        }
+
+        .timeline-card .period { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+        .timeline-card .store { font-weight: 600; margin: 4px 0; font-size: 13px; }
+        .timeline-card .price { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); }
+
+        /* --- Compare Section --- */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .compare-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 18px;
+            border-left: 4px solid var(--border);
+            transition: box-shadow var(--transition);
+        }
+
+        .compare-card:hover { box-shadow: var(--shadow-md); }
+        .compare-card.best { border-left-color: var(--primary); }
+
+        .compare-card h4 { margin: 0 0 4px 0; font-size: 14px; font-weight: 600; }
+        .compare-card .meta { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+        .compare-card .compare-price { font-size: 1.3rem; font-weight: 700; color: var(--primary-dark); }
+        .compare-card .compare-orig { text-decoration: line-through; color: var(--text-muted); font-size: 0.85rem; margin-left: 8px; }
+        .compare-card .compare-discount { color: var(--accent); font-weight: 700; margin-left: 8px; font-size: 0.85rem; }
+
+        /* --- Shopping List --- */
+        .list-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .list-summary {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .list-summary strong { color: var(--primary-dark); }
+
+        .list-toolbar-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            padding: 8px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .btn-secondary:hover { border-color: var(--text-secondary); color: var(--text); }
+
+        .btn-danger {
+            padding: 8px 16px;
+            border: 1.5px solid var(--accent);
+            border-radius: var(--radius-sm);
+            background: none;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .btn-danger:hover { background: var(--accent); color: white; }
+
+        .savings-banner {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+            color: white;
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .savings-banner .savings-icon { font-size: 28px; }
+        .savings-banner .savings-label { font-size: 13px; opacity: 0.85; }
+        .savings-banner .savings-amount { font-size: 1.5rem; font-weight: 700; }
+
+        .store-group {
+            margin-bottom: 24px;
+        }
+
+        .store-group-header {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .list-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .list-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            padding: 14px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            transition: all var(--transition);
+        }
+
+        .list-card.checked {
+            opacity: 0.5;
+        }
+
+        .list-card.checked .list-item-name {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .list-check-wrap {
+            flex-shrink: 0;
+        }
+
+        .list-check {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .list-thumb {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            border-radius: var(--radius-sm);
+            background: #f5f3f0;
+            flex-shrink: 0;
+        }
+
+        .list-info { flex: 1; min-width: 0; }
+        .list-item-name { font-weight: 600; font-size: 13px; transition: all var(--transition); }
+        .list-meta { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+        .list-price { font-weight: 700; color: var(--primary-dark); font-size: 14px; margin-top: 2px; }
+
+        .btn-remove-sm {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+
+        .btn-remove-sm:hover { background: #fee2e2; color: #dc2626; }
+
+        /* --- Action buttons (search, compare) --- */
+        .btn-primary {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            background: var(--primary);
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background var(--transition);
+        }
+
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        /* --- Result count --- */
+        .result-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        /* --- Mobile --- */
         @media screen and (max-width: 768px) {
-            body {
-                padding: 15px;
+            .header-inner { padding: 12px 16px 0 16px; }
+            .container { padding: 16px; }
+            .brand h1 { font-size: 1.1rem; }
+
+            .offer-grid {
+                grid-template-columns: 1fr;
             }
 
-            .controls {
-                max-width: 100%;
+            .filter-toggle { display: flex; }
+            .filter-section { display: none; }
+            .filter-section.show { display: flex; }
+
+            .controls { gap: 8px; }
+            .search-wrapper { min-width: 100%; max-width: 100%; }
+
+            .compare-grid {
+                grid-template-columns: 1fr;
             }
 
-            h1 {
-                font-size: 1.8rem;
+            .list-toolbar { flex-direction: column; align-items: flex-start; }
+
+            .tab-btn { padding: 10px 14px; font-size: 13px; }
+        }
+
+        @media screen and (min-width: 769px) and (max-width: 1024px) {
+            .offer-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
     </style>
@@ -262,151 +817,424 @@
 
 <body>
 
-    <div class="container">
-        <h1>Butikserbjudanden 🛒</h1>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"></path>
+                    </svg>
+                </div>
+                <h1>Butiks<span>erbjudanden</span></h1>
+            </div>
 
-        <div class="controls">
-            <div class="search-wrapper">
-                <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                    viewBox="0 0 24 24">
-                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-                <input type="text" id="searchInput" placeholder="Sök efter produkt, butik..."
-                    oninput="handleSearchInput()">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('offers')">Erbjudanden</button>
+                <button class="tab-btn" onclick="switchTab('history')">Prishistorik</button>
+                <button class="tab-btn" onclick="switchTab('compare')">Jamfor Produkter</button>
+                <button class="tab-btn" id="listTabBtn" onclick="switchTab('list')">Min Lista <span id="listBadge" class="tab-badge" style="display:none">0</span></button>
             </div>
         </div>
+    </header>
 
-        <div class="table-card">
-            <div class="table-wrapper">
-                <table id="promotionsTable">
-                    <thead>
-                        <tr>
-                            <th onclick="handleSort('storeName')">Butik <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('name')">Produkt <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('categories')">Kategorier <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('type')">Typ <span class="sort-icon">↕</span></th>
-                            <th onclick="handleSort('originalPrice')">Ord. Pris <span class="sort-icon">↕</span></th>
-                            <th>Kampanjpris</th>
-                            <th onclick="handleSort('discountPercentage')">Rabatt <span class="sort-icon">↕</span></th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody">
-                    </tbody>
-                </table>
+    <div class="container">
+
+        <!-- OFFERS TAB -->
+        <div id="offersPanel" class="panel active">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Sok produkt, butik, varumarke..." oninput="handleSearchInput()">
+                </div>
+
+                <button class="filter-toggle" onclick="toggleFilterPanel()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 4h18M8 12h8M6 20h12"></path></svg>
+                    Filter
+                </button>
+
+                <div class="filter-section" id="filterSection">
+                    <div class="filter-group">
+                        <button class="filter-btn" onclick="toggleDietFilter('vegan')">Vegan</button>
+                        <button class="filter-btn" onclick="toggleDietFilter('vegetarian')">Vegetarisk</button>
+                        <button class="filter-btn" onclick="toggleDietFilter('laktosfri')">Laktosfri</button>
+                        <button class="filter-btn" onclick="toggleDietFilter('glutenfri')">Glutenfri</button>
+                    </div>
+                </div>
             </div>
+
+            <div class="sort-row" style="margin-bottom: 16px;">
+                <label>Sortera:</label>
+                <button class="sort-btn" onclick="handleSort('name')">Namn</button>
+                <button class="sort-btn" onclick="handleSort('storeName')">Butik</button>
+                <button class="sort-btn" onclick="handleSort('originalPrice')">Pris</button>
+                <button class="sort-btn" onclick="handleSort('discountPercentage')">Rabatt</button>
+            </div>
+
+            <div id="resultInfo" class="result-info"></div>
+
+            <div id="offerGrid" class="offer-grid"></div>
 
             <div id="loadingState" class="loading-container">
                 <div class="spinner"></div>
-                <p>Hämtar erbjudanden...</p>
+                <p>Hamtar erbjudanden...</p>
             </div>
 
             <div id="emptyState" class="empty-state" style="display: none;">
-                <p style="font-size: 1.2em;">🔍 Inga produkter matchade din sökning.</p>
+                <p style="font-size: 1.1em; font-weight: 500;">Inga produkter matchade din sokning.</p>
+                <p style="margin-top: 4px;">Prova att andra sokord eller ta bort filter.</p>
+            </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div id="historyPanel" class="panel">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="historyInput" class="search-input" placeholder="Sok produktnamn for prishistorik..." onkeydown="if(event.key==='Enter')fetchHistory()">
+                </div>
+                <button class="btn-primary" onclick="fetchHistory()">Sok</button>
+            </div>
+
+            <div id="historyResults"></div>
+        </div>
+
+        <!-- COMPARE TAB -->
+        <div id="comparePanel" class="panel">
+            <div class="controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="compareInput" class="search-input" placeholder="Sok produkttyp att jamfora (t.ex. pasta, mjolk)..." onkeydown="if(event.key==='Enter')fetchCompare()">
+                </div>
+                <button class="btn-primary" onclick="fetchCompare()">Jamfor</button>
+            </div>
+
+            <div id="compareResults"></div>
+        </div>
+
+        <!-- SHOPPING LIST TAB -->
+        <div id="listPanel" class="panel">
+            <div id="savingsBanner" class="savings-banner" style="display:none;">
+                <div class="savings-icon">
+                    <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                    <div class="savings-label">Uppskattad total besparing</div>
+                    <div class="savings-amount" id="savingsAmount">0:-</div>
+                </div>
+            </div>
+
+            <div class="list-toolbar">
+                <div class="list-summary" id="listSummary"></div>
+                <div class="list-toolbar-actions">
+                    <button class="btn-secondary" onclick="clearCheckedItems()">Ta bort avprickade</button>
+                    <button class="btn-danger" onclick="clearAllItems()">Rensa allt</button>
+                </div>
+            </div>
+            <div id="listContainer"></div>
+            <div id="listEmpty" class="empty-state" style="display:none;">
+                <p style="font-size: 1.1em; font-weight: 500;">Din inkopslista ar tom.</p>
+                <p style="margin-top: 4px;">Klicka pa hjartat vid ett erbjudande for att lagga till det.</p>
             </div>
         </div>
     </div>
 
     <script>
-    // --- State Management ---
-    // We keep the state of the application in one object
+    // --- State ---
     const state = {
-        allData: [],         // All data fetched from server
-        filteredData: [],    // Data currently being shown (after search/sort)
-        searchTerm: '',      // Current search text
-        sortColumn: null,    // Current active sort column
-        sortDirection: 'asc' // 'asc' or 'desc'
+        allData: [],
+        filteredData: [],
+        searchTerm: '',
+        sortColumn: null,
+        sortDirection: 'asc',
+        dietFilter: null
     };
 
-    // Elements
-    const tableBody = document.getElementById('tableBody');
+    const offerGrid = document.getElementById('offerGrid');
     const loadingState = document.getElementById('loadingState');
     const emptyState = document.getElementById('emptyState');
-    const tableElement = document.getElementById('promotionsTable');
 
-    // --- 1. Initialize ---
+    // --- Mobile filter toggle ---
+    function toggleFilterPanel() {
+        document.getElementById('filterSection').classList.toggle('show');
+    }
+
+    // --- Shopping List (localStorage) ---
+    function getShoppingList() {
+        try {
+            return JSON.parse(localStorage.getItem('shoppingList') || '[]');
+        } catch { return []; }
+    }
+
+    function saveShoppingList(list) {
+        localStorage.setItem('shoppingList', JSON.stringify(list));
+        updateListBadge();
+    }
+
+    function getListKey(item) {
+        return `${item.storeName}|${item.name}|${item.validFrom}`;
+    }
+
+    function isInList(item) {
+        const key = getListKey(item);
+        return getShoppingList().some(i => getListKey(i) === key);
+    }
+
+    function toggleListItem(item) {
+        const list = getShoppingList();
+        const key = getListKey(item);
+        const idx = list.findIndex(i => getListKey(i) === key);
+        if (idx >= 0) {
+            list.splice(idx, 1);
+        } else {
+            list.push({ ...item, checked: false });
+        }
+        saveShoppingList(list);
+        renderTable();
+    }
+
+    function toggleChecked(key) {
+        const list = getShoppingList();
+        const item = list.find(i => getListKey(i) === key);
+        if (item) item.checked = !item.checked;
+        saveShoppingList(list);
+        renderListPanel();
+    }
+
+    function removeFromList(key) {
+        const list = getShoppingList().filter(i => getListKey(i) !== key);
+        saveShoppingList(list);
+        renderListPanel();
+        renderTable();
+    }
+
+    function clearCheckedItems() {
+        const list = getShoppingList().filter(i => !i.checked);
+        saveShoppingList(list);
+        renderListPanel();
+        renderTable();
+    }
+
+    function clearAllItems() {
+        if (!confirm('Vill du rensa hela inkopslistan?')) return;
+        saveShoppingList([]);
+        renderListPanel();
+        renderTable();
+    }
+
+    function updateListBadge() {
+        const count = getShoppingList().length;
+        const badge = document.getElementById('listBadge');
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'flex' : 'none';
+    }
+
+    function renderListPanel() {
+        const list = getShoppingList();
+        const container = document.getElementById('listContainer');
+        const empty = document.getElementById('listEmpty');
+        const summary = document.getElementById('listSummary');
+        const savingsBanner = document.getElementById('savingsBanner');
+        const savingsAmount = document.getElementById('savingsAmount');
+
+        if (list.length === 0) {
+            container.innerHTML = '';
+            empty.style.display = 'block';
+            summary.textContent = '';
+            savingsBanner.style.display = 'none';
+            return;
+        }
+
+        empty.style.display = 'none';
+        const unchecked = list.filter(i => !i.checked).length;
+        summary.innerHTML = `<strong>${list.length}</strong> produkter i listan &middot; ${unchecked} kvar att handla`;
+
+        // Calculate total savings
+        let totalSavings = 0;
+        list.forEach(item => {
+            if (item.originalPrice && item.salePrice) {
+                totalSavings += (item.originalPrice - item.salePrice);
+            } else if (item.originalPrice && item.salePriceTotal && item.saleQuantity) {
+                totalSavings += (item.originalPrice - (item.salePriceTotal / item.saleQuantity));
+            }
+        });
+
+        if (totalSavings > 0) {
+            savingsBanner.style.display = 'flex';
+            savingsAmount.textContent = totalSavings.toFixed(0) + ':-';
+        } else {
+            savingsBanner.style.display = 'none';
+        }
+
+        // Group items by store
+        const grouped = {};
+        list.forEach(item => {
+            const store = item.storeName || 'Okand butik';
+            if (!grouped[store]) grouped[store] = { chain: item.storeChain, items: [] };
+            grouped[store].items.push(item);
+        });
+
+        let html = '';
+        for (const [store, group] of Object.entries(grouped)) {
+            html += `<div class="store-group">`;
+            html += `<div class="store-group-header">${getChainBadge(group.chain)} ${store} (${group.items.length})</div>`;
+            html += `<div class="list-items">`;
+
+            group.items.forEach(item => {
+                const key = getListKey(item);
+                const keyEsc = key.replace(/'/g, "\\'");
+                const priceStr = getPriceDisplay(item);
+                html += `
+                    <div class="list-card ${item.checked ? 'checked' : ''}">
+                        <div class="list-check-wrap">
+                            <input type="checkbox" class="list-check" ${item.checked ? 'checked' : ''} onchange="toggleChecked('${keyEsc}')">
+                        </div>
+                        ${item.imageURL ? `<img class="list-thumb" src="${item.imageURL}" alt="${item.name}" loading="lazy">` : '<div class="list-thumb"></div>'}
+                        <div class="list-info">
+                            <div class="list-item-name">${item.name}</div>
+                            <div class="list-meta">${item.brand ? item.brand : ''}</div>
+                            <div class="list-price">${priceStr}</div>
+                        </div>
+                        <button class="btn-remove-sm" onclick="removeFromList('${keyEsc}')" title="Ta bort">&#10005;</button>
+                    </div>`;
+            });
+
+            html += `</div></div>`;
+        }
+
+        container.innerHTML = html;
+    }
+
+    // --- Hash-based routing ---
+    const validTabs = ['offers', 'history', 'compare', 'list'];
+
+    function switchTab(tab) {
+        if (!validTabs.includes(tab)) tab = 'offers';
+        window.location.hash = '#' + tab;
+    }
+
+    function activateTab(tab) {
+        if (!validTabs.includes(tab)) tab = 'offers';
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tab + 'Panel').classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            if ((tab === 'offers' && b.textContent.includes('Erbjudanden')) ||
+                (tab === 'history' && b.textContent.includes('Prishistorik')) ||
+                (tab === 'compare' && b.textContent.includes('Jamfor')) ||
+                (tab === 'list' && b.id === 'listTabBtn')) {
+                b.classList.add('active');
+            }
+        });
+        if (tab === 'list') renderListPanel();
+    }
+
+    function switchTabDirect(tab) {
+        window.location.hash = '#' + tab;
+    }
+
+    function handleHashChange() {
+        const hash = window.location.hash.replace('#', '') || 'offers';
+        activateTab(hash);
+    }
+
+    window.addEventListener('hashchange', handleHashChange);
+
+    // --- Initialize ---
     document.addEventListener('DOMContentLoaded', () => {
         fetchData();
+        updateListBadge();
+        handleHashChange();
     });
 
     async function fetchData() {
         try {
-            // Note: In a real scenario this hits your Go endpoint
-            // For this demo, ensure your backend is running or mock data is used
             const response = await fetch('/api/offers');
-
             if (!response.ok) throw new Error('Network response was not ok');
-
             const data = await response.json();
-
-            // Save data to state
-            state.allData = data;
-
-            // Initialize view
+            state.allData = data || [];
             loadingState.style.display = 'none';
-            updatePipeline(); // Runs filter -> sort -> render
-
+            updatePipeline();
         } catch (error) {
             console.error('Fetch error:', error);
-            loadingState.innerHTML = `<p style="color: red">Ett fel inträffade vid hämtning av data.</p>`;
+            loadingState.innerHTML = '<p style="color: #dc2626">Ett fel intraffade vid hamtning av data.</p>';
         }
     }
 
-    // --- 2. The Data Pipeline (Filter -> Sort -> Render) ---
-    // This function is called whenever Search or Sort changes
+    // --- Dietary Filter ---
+    function toggleDietFilter(tag) {
+        const btns = document.querySelectorAll('.filter-btn');
+        if (state.dietFilter === tag) {
+            state.dietFilter = null;
+            btns.forEach(b => b.classList.remove('active', 'active-veg', 'active-lakt', 'active-glut'));
+        } else {
+            state.dietFilter = tag;
+            const classMap = { vegan: 'active', vegetarian: 'active-veg', laktosfri: 'active-lakt', glutenfri: 'active-glut' };
+            const textMap = { vegan: 'Vegan', vegetarian: 'Vegetarisk', laktosfri: 'Laktosfri', glutenfri: 'Glutenfri' };
+            btns.forEach(b => {
+                b.classList.remove('active', 'active-veg', 'active-lakt', 'active-glut');
+                if (b.textContent.trim() === textMap[tag]) {
+                    b.classList.add(classMap[tag]);
+                }
+            });
+        }
+        updatePipeline();
+    }
+
+    // --- Data Pipeline ---
     function updatePipeline() {
-        // A. Filter Phase
         let result = state.allData;
 
         if (state.searchTerm) {
             const lowerTerm = state.searchTerm.toLowerCase();
             result = result.filter(item => {
-                // Combine searchable fields for checking
                 const categories = (item.categories || []).join(' ');
-                const content = `${item.storeName} ${item.name} ${item.type} ${categories}`.toLowerCase();
+                const dietary = (item.dietaryTags || []).join(' ');
+                const content = `${item.storeName} ${item.storeChain} ${item.name} ${item.brand} ${item.type} ${categories} ${dietary}`.toLowerCase();
                 return content.includes(lowerTerm);
             });
         }
 
-        // B. Sort Phase
+        if (state.dietFilter) {
+            result = result.filter(item => {
+                const tags = (item.dietaryTags || []).map(t => t.toLowerCase());
+                return tags.includes(state.dietFilter);
+            });
+        }
+
         if (state.sortColumn) {
             result.sort((a, b) => {
                 let valA = a[state.sortColumn];
                 let valB = b[state.sortColumn];
-
                 if (Array.isArray(valA)) valA = valA.join(', ');
                 if (Array.isArray(valB)) valB = valB.join(', ');
-
-                // Handle specific edge cases (like strings vs numbers)
+                if (valA == null) valA = '';
+                if (valB == null) valB = '';
                 if (typeof valA === 'string') valA = valA.toLowerCase();
                 if (typeof valB === 'string') valB = valB.toLowerCase();
-
                 if (valA < valB) return state.sortDirection === 'asc' ? -1 : 1;
                 if (valA > valB) return state.sortDirection === 'asc' ? 1 : -1;
                 return 0;
             });
         }
 
-        // Update state with processed data
         state.filteredData = result;
-
-        // C. Render Phase
         renderTable();
-        updateHeaderUI();
+        updateSortUI();
     }
 
-    // --- 3. Event Handlers ---
-
-    // Input Handler
+    // --- Event Handlers ---
     function handleSearchInput() {
-        const input = document.getElementById('searchInput');
-        state.searchTerm = input.value.trim();
+        state.searchTerm = document.getElementById('searchInput').value.trim();
         updatePipeline();
     }
 
-    // Sort Handler
     function handleSort(columnKey) {
-        // Toggle direction if clicking the same column, otherwise reset to asc
         if (state.sortColumn === columnKey) {
             state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
@@ -416,73 +1244,245 @@
         updatePipeline();
     }
 
-    // --- 4. Rendering Logic ---
+    // --- Rendering ---
+    function getChainBadge(chain) {
+        if (!chain) return '';
+        const labels = { ica: 'ICA', willys: 'Willys', lidl: 'Lidl' };
+        return `<span class="chain-badge ${chain}">${labels[chain] || chain}</span>`;
+    }
+
+    function getDietaryBadges(tags) {
+        if (!tags || tags.length === 0) return '';
+        const labels = { vegan: 'Vegan', vegetarian: 'Vegetarisk', laktosfri: 'Laktosfri', glutenfri: 'Glutenfri' };
+        return tags.map(t => {
+            const cls = t.toLowerCase();
+            return `<span class="dietary-badge ${cls}">${labels[cls] || t}</span>`;
+        }).join('');
+    }
+
+    function getPriceDisplay(item) {
+        if (item.type === 'multibuy') return `${item.saleQuantity} for ${item.salePriceTotal.toFixed(2)}:-`;
+        if (item.type === 'percentage') return `-${item.discount}%`;
+        return item.salePrice ? item.salePrice.toFixed(2) + ':-' : '';
+    }
+
     function renderTable() {
-        tableBody.innerHTML = '';
+        offerGrid.innerHTML = '';
         const data = state.filteredData;
 
-        // Handle Empty State
-        if (data.length === 0) {
-            tableElement.style.display = 'none';
+        const resultInfo = document.getElementById('resultInfo');
+
+        if (data.length === 0 && state.allData.length > 0) {
+            offerGrid.style.display = 'none';
             emptyState.style.display = 'block';
+            resultInfo.textContent = '';
             return;
         } else {
-            tableElement.style.display = 'table';
+            offerGrid.style.display = 'grid';
             emptyState.style.display = 'none';
         }
 
-        // Draw Rows
+        if (data.length > 0) {
+            resultInfo.textContent = `Visar ${data.length} erbjudanden`;
+        } else {
+            resultInfo.textContent = '';
+        }
+
         data.forEach(item => {
-            const row = document.createElement('tr');
-
-            // Logic for formatting display (Multibuy vs Single)
-            const isMultibuy = item.type === 'multibuy';
-            const priceDisplay = isMultibuy
-                ? `${item.saleQuantity} för ${item.salePriceTotal.toFixed(2)}:-`
-                : `${item.salePrice ? item.salePrice.toFixed(2) + ':-' : ''}`;
-
-            const typeLabel = isMultibuy ? 'Flerpack' : 'Enkel';
-            const typeClass = isMultibuy ? 'multibuy' : 'single';
-
+            const priceDisplay = getPriceDisplay(item);
             const categories = item.categories && item.categories.length > 0
                 ? item.categories.map(c => `<span class="category-badge">${c}</span>`).join('')
-                : '<span style="color: #ccc; font-style: italic;">-</span>';
+                : '';
+            const dietaryBadges = getDietaryBadges(item.dietaryTags);
+            const inList = isInList(item);
+            const itemJson = JSON.stringify(item).replace(/'/g, "&#39;").replace(/"/g, '&quot;');
 
-            row.innerHTML = `
-                <td><strong>${item.storeName}</strong></td>
-                <td>${item.name}</td>
-                <td>${categories}</td>
-                <td><span class="type-badge ${typeClass}">${typeLabel}</span></td>
-                <td><span class="price-old">${item.originalPrice ? item.originalPrice.toFixed(2) : '-'}</span></td>
-                <td><span class="price-sale">${priceDisplay}</span></td>
-                <td><span class="discount-tag">-${Math.round(item.discountPercentage)}%</span></td>
-                <td>
-                    <a href="${item.productURL}" target="_blank" class="btn-link">Köp</a>
-                </td>
+            // For Lidl images with #ypos fragment, use CSS crop
+            // The flyer page is ~1641x2400 (portrait). We want to show a horizontal
+            // strip at the right vertical position, zoomed in enough to see products.
+            let imgSrc = item.imageURL || '';
+            let imgStyle = '';
+            let thumbClass = 'offer-thumb';
+            const yposMatch = imgSrc.match(/#ypos=(\d+)/);
+            if (yposMatch) {
+                imgSrc = imgSrc.split('#')[0]; // remove fragment
+                const yPos = parseInt(yposMatch[1]);
+                thumbClass = 'offer-thumb lidl-crop';
+                imgStyle = `object-position: center ${yPos}%;`;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'offer-card';
+            card.innerHTML = `
+                <div class="offer-thumb-wrap">
+                    ${imgSrc
+                        ? `<img class="${thumbClass}" src="${imgSrc}" alt="${item.name}" loading="lazy" style="${imgStyle}">`
+                        : `<span class="offer-thumb-placeholder">
+                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                          </span>`
+                    }
+                </div>
+                <div class="offer-body">
+                    <div class="offer-header">
+                        <div>
+                            <div class="offer-name">${item.name}</div>
+                            ${item.brand ? `<div class="offer-brand">${item.brand}</div>` : ''}
+                        </div>
+                        <button class="btn-heart ${inList ? 'saved' : ''}" onclick='toggleListItem(JSON.parse(this.dataset.item))' data-item="${itemJson}" title="${inList ? 'Ta bort fran listan' : 'Spara till listan'}">${inList ? '&#10003;' : '&#9825;'}</button>
+                    </div>
+                    <div class="offer-store-row">
+                        ${item.storeName} ${getChainBadge(item.storeChain)}
+                    </div>
+                    <div class="offer-price-row">
+                        <span class="offer-sale-price">${priceDisplay}</span>
+                        ${item.originalPrice ? `<span class="offer-orig-price">${item.originalPrice.toFixed(2)}:-</span>` : ''}
+                        ${item.discountPercentage ? `<span class="offer-discount-badge">-${Math.round(item.discountPercentage)}%</span>` : ''}
+                    </div>
+                    <div class="offer-tags">
+                        ${categories}
+                        ${dietaryBadges}
+                    </div>
+                    <div class="offer-actions">
+                        ${item.productURL ? `<a class="btn-store-link" href="${item.productURL}" target="_blank" rel="noopener">Visa &#8599;</a>` : ''}
+                        <button class="btn-history-link" onclick="showProductHistory('${item.name.replace(/'/g, "\\'")}')">Prishistorik</button>
+                    </div>
+                </div>
             `;
-            tableBody.appendChild(row);
+            offerGrid.appendChild(card);
         });
     }
 
-    function updateHeaderUI() {
-        const headers = document.querySelectorAll('th');
-        headers.forEach(th => {
-            th.classList.remove('active-sort');
-            const icon = th.querySelector('.sort-icon');
-            if(icon) icon.textContent = '↕';
+    function updateSortUI() {
+        const btns = document.querySelectorAll('.sort-btn');
+        btns.forEach(btn => {
+            btn.classList.remove('active-sort');
+            const onclick = btn.getAttribute('onclick') || '';
+            const match = onclick.match(/handleSort\('(\w+)'\)/);
+            if (match && match[1] === state.sortColumn) {
+                btn.classList.add('active-sort');
+                const arrow = state.sortDirection === 'asc' ? ' \u2191' : ' \u2193';
+                // Reset all text first
+                if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+                btn.textContent = btn.dataset.label + arrow;
+            } else {
+                if (btn.dataset.label) btn.textContent = btn.dataset.label;
+            }
         });
+    }
 
-        // Find the header that matches the current sort column
-        // (Simple way: match by onclick attribute or add data-attributes.
-        // Here we match by the onclick string for simplicity based on previous code)
-        const activeHeader = Array.from(headers).find(th =>
-            th.getAttribute('onclick') && th.getAttribute('onclick').includes(`'${state.sortColumn}'`)
-        );
+    // --- History ---
+    function showProductHistory(productName) {
+        document.getElementById('historyInput').value = productName;
+        switchTabDirect('history');
+        fetchHistory();
+    }
 
-        if (activeHeader) {
-            activeHeader.classList.add('active-sort');
-            const icon = activeHeader.querySelector('.sort-icon');
-            icon.textContent = state.sortDirection === 'asc' ? '▲' : '▼';
+    async function fetchHistory() {
+        const name = document.getElementById('historyInput').value.trim();
+        if (!name) return;
+
+        const container = document.getElementById('historyResults');
+        container.innerHTML = '<div class="loading-container"><div class="spinner"></div><p>Soker historik...</p></div>';
+
+        try {
+            const response = await fetch(`/api/offers/history?name=${encodeURIComponent(name)}`);
+            if (!response.ok) throw new Error('Network error');
+            const data = await response.json();
+
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>Ingen historik hittades.</p></div>';
+                return;
+            }
+
+            const grouped = {};
+            data.forEach(offer => {
+                const key = `${offer.name} @ ${offer.storeName}`;
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(offer);
+            });
+
+            let html = '';
+            for (const [key, offers] of Object.entries(grouped)) {
+                html += `<div class="history-chart"><h3>${key}</h3><div class="price-timeline">`;
+                offers.forEach(o => {
+                    const from = new Date(o.validFrom).toLocaleDateString('sv-SE');
+                    const to = new Date(o.validTo).toLocaleDateString('sv-SE');
+                    const price = getPriceDisplay(o);
+                    html += `
+                        <div class="timeline-card">
+                            <div class="period">${from} - ${to}</div>
+                            <div class="store">${o.storeName} ${getChainBadge(o.storeChain)}</div>
+                            <div class="price">${price}</div>
+                            ${o.originalPrice ? `<div style="color:var(--text-muted);text-decoration:line-through;font-size:0.85rem;">Ord: ${o.originalPrice.toFixed(2)}:-</div>` : ''}
+                            ${o.discountPercentage ? `<div style="margin-top:4px;"><span class="offer-discount-badge">-${Math.round(o.discountPercentage)}%</span></div>` : ''}
+                        </div>`;
+                });
+                html += '</div></div>';
+            }
+
+            container.innerHTML = html;
+        } catch (err) {
+            console.error('History error:', err);
+            container.innerHTML = '<div class="empty-state"><p style="color:#dc2626">Kunde inte hamta historik.</p></div>';
+        }
+    }
+
+    // --- Compare ---
+    async function fetchCompare() {
+        const query = document.getElementById('compareInput').value.trim();
+        if (!query) return;
+
+        const container = document.getElementById('compareResults');
+        container.innerHTML = '<div class="loading-container"><div class="spinner"></div><p>Soker liknande produkter...</p></div>';
+
+        try {
+            const response = await fetch(`/api/offers/compare?q=${encodeURIComponent(query)}`);
+            if (!response.ok) throw new Error('Network error');
+            const data = await response.json();
+
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>Inga liknande produkter hittades.</p></div>';
+                return;
+            }
+
+            data.sort((a, b) => {
+                const priceA = a.type === 'multibuy' ? (a.salePriceTotal / a.saleQuantity) : a.salePrice;
+                const priceB = b.type === 'multibuy' ? (b.salePriceTotal / b.saleQuantity) : b.salePrice;
+                return priceA - priceB;
+            });
+
+            let html = `<p class="result-info">${data.length} produkter hittades for "${query}" &mdash; sorterade efter pris</p>`;
+            html += '<div class="compare-grid">';
+
+            data.forEach((item, idx) => {
+                const effectivePrice = item.type === 'multibuy'
+                    ? (item.salePriceTotal / item.saleQuantity)
+                    : item.salePrice;
+                const priceStr = getPriceDisplay(item);
+                const dietTags = getDietaryBadges(item.dietaryTags);
+
+                html += `
+                    <div class="compare-card ${idx === 0 ? 'best' : ''}">
+                        <h4>${item.name}</h4>
+                        <div class="meta">
+                            ${item.brand ? item.brand + ' &middot; ' : ''}${item.storeName} ${getChainBadge(item.storeChain)}
+                        </div>
+                        <div>
+                            <span class="compare-price">${priceStr}</span>
+                            ${item.originalPrice ? `<span class="compare-orig">${item.originalPrice.toFixed(2)}:-</span>` : ''}
+                            ${item.discountPercentage ? `<span class="compare-discount">-${Math.round(item.discountPercentage)}%</span>` : ''}
+                        </div>
+                        ${effectivePrice > 0 ? `<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px;">Styckpris: ${effectivePrice.toFixed(2)}:-</div>` : ''}
+                        <div style="margin-top:8px;">${dietTags}</div>
+                        ${idx === 0 ? '<div style="margin-top:8px;color:var(--primary);font-weight:700;font-size:0.8rem;">&#10003; Basta pris</div>' : ''}
+                    </div>`;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        } catch (err) {
+            console.error('Compare error:', err);
+            container.innerHTML = '<div class="empty-state"><p style="color:#dc2626">Kunde inte jamfora produkter.</p></div>';
         }
     }
 

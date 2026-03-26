@@ -15,8 +15,12 @@ import (
 type RawOffer struct {
 	PromotionID  string
 	Name         string
+	Brand        string // Brand name if extractable from the page
+	ImageURL     string // URL of the product image/thumbnail
 	OriginalText string
 	DealText     string
+	ValidFrom    string // Optional: override validity period (YYYY-MM-DD)
+	ValidTo      string // Optional: override validity period (YYYY-MM-DD)
 }
 
 // OfferParser defines the contract for scraping and extracting raw offer data
@@ -25,25 +29,27 @@ type OfferParser interface {
 	ParseRawOffers(ctx context.Context, reader io.Reader) ([]RawOffer, error)
 }
 
-// icaDealParser is the concrete implementation of the scraping logic.
+// icaDealParser is the concrete implementation of the scraping logic for ICA.
 type icaDealParser struct {
 }
 
-// NewOfferParser creates a new parser instance with a repository dependency for fetching HTML.
-func NewOfferParser() OfferParser {
+// NewICAParser creates a new ICA parser instance.
+func NewICAParser() OfferParser {
 	return &icaDealParser{}
+}
+
+// NewOfferParser creates a new parser instance (alias for NewICAParser for backward compatibility).
+func NewOfferParser() OfferParser {
+	return NewICAParser()
 }
 
 // ParseRawOffers fetches the rendered HTML and extracts only the required string data
 // (name, original price text, deal price text) for each offer card.
 func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([]RawOffer, error) {
-	// 1. Fetch the HTML content
 	htmlReader := reader
 
-	// 2. Parse the HTML document
 	doc, err := html.Parse(htmlReader)
 	if err != nil {
-		// Ensure the reader is closed if we received one (Repo should handle cleanup)
 		if closer, ok := htmlReader.(io.Closer); ok {
 			closer.Close()
 		}
@@ -51,11 +57,9 @@ func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([
 	}
 
 	var rawOffers []RawOffer
-	// 3. Use goquery to traverse and extract raw strings
 	goquery.NewDocumentFromNode(doc).Find("article").Each(func(i int, sel *goquery.Selection) {
 		promotionID, exists := sel.Attr("data-promotion-id")
 		if !exists {
-			// Skip this article if it's not an offer card
 			return
 		}
 
@@ -65,11 +69,24 @@ func (p *icaDealParser) ParseRawOffers(ctx context.Context, reader io.Reader) ([
 			return
 		}
 
+		brand, _ := sel.Attr("data-promotion-brand")
+		imageURL, _ := sel.Find(".offer-card__image-inner").Attr("src")
+
+		// Use the sr-only element for the deal text — it has the correct,
+		// unambiguous price (e.g., "9,90 kr/st", "2 för 85 kr") unlike the
+		// splash text which concatenates sub-elements without separators.
+		dealText := strings.ToLower(strings.TrimSpace(sel.Find(".price-splash .sr-only").Text()))
+		if dealText == "" {
+			dealText = strings.ToLower(sel.Find(".price-splash__text").Text())
+		}
+
 		rawOffers = append(rawOffers, RawOffer{
 			PromotionID:  promotionID,
 			Name:         name,
+			Brand:        strings.TrimSpace(brand),
+			ImageURL:     imageURL,
 			OriginalText: sel.Find(".offer-card__text").Text(),
-			DealText:     strings.ToLower(sel.Find(".price-splash__text").Text()),
+			DealText:     dealText,
 		})
 	})
 
